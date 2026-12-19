@@ -1,0 +1,62 @@
+.about-signature {
+  display: grid;
+  align-items: center;
+  min-height: clamp(3.7rem, 14vw, 8rem);
+  font-size: clamp(3rem, 11vw, 7rem);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.075em;
+}
+.about-logo-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 10%,
+    black 90%,
+    transparent
+  );
+}
+.contribution-grid {
+  display: grid;
+  grid-template-rows: 1.3rem repeat(7, clamp(0.7rem, 1.5vw, 1.08rem));
+  gap: 3px;
+  width: 100%;
+  min-width: max-content;
+}
+.contribution-month {
+  align-self: center;
+  min-width: max-content;
+  color: var(--muted-foreground);
+  font-size: 0.65rem;
+}
+.contribution-cell {
+  display: block;
+  min-width: 0.68rem;
+  border-radius: 0.18rem;
+  background: var(--contribution-zero);
+}
+:root {
+  --contribution-zero: color-mix(in oklch, var(--foreground) 8%, transparent);
+  --contribution-one: #a7f3d0;
+  --contribution-two: #34d399;
+  --contribution-three: #059669;
+  --contribution-four: #047857;
+}
+.dark {
+  --contribution-one: #064e3b;
+  --contribution-two: #047857;
+  --contribution-three: #10b981;
+  --contribution-four: #34d399;
+}
+.contribution-cell[data-level="1"] {
+  background: var(--contribution-one);
+}
+.contribution-cell[data-level="2"] {
+  background: var(--contribution-two);
+}
+.contribution-cell[data-level="3"] {
+  background: var(--contribution-three);
+}
+.contribution-cell[data-level="4"] {
+  background: var(--contribution-four);
+}

@@ -1,0 +1,29 @@
+:root {
+  --site-header-height: 4.025rem;
+  --site-scroll-offset: calc(var(--site-header-height) + 1rem);
+  --site-pill-height: 3.45rem;
+  --site-content-width: 73.6rem;
+  --site-control-size: 2.3rem;
+}
+
+html {
+  scroll-padding-top: var(--site-scroll-offset);
+}
+
+.site-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.site-canvas {
+  position: absolute;
+  inset: 0;
+  transition: opacity 300ms ease;
+}
+
+.site-background[data-reading] .site-canvas[data-theme="light"] {
+  opacity: 0.25;
+}

@@ -1,0 +1,49 @@
+.site-page {
+  width: min(calc(100% - 2rem), var(--site-content-width));
+  margin-inline: auto;
+  padding-block: clamp(3rem, 9vw, 8rem);
+}
+.site-card {
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: color-mix(in oklch, var(--card) 85%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-canvas,
+  .site-header-surface,
+  .site-drawer {
+    animation: none;
+    transition: none;
+  }
+}
+
+.content-page {
+  padding-block: clamp(2.25rem, 5vw, 4rem);
+}
+.content-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--card) 80%, transparent);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.content-chip:hover,
+.content-chip[aria-pressed="true"] {
+  background: var(--accent);
+}
+.content-chip[aria-pressed="true"] {
+  border-color: color-mix(in oklch, var(--foreground) 35%, transparent);
+}
+.content-chip span {
+  color: var(--muted-foreground);
+}
+.content-chip option {
+  background: var(--background);
+}

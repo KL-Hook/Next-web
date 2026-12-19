@@ -1,0 +1,95 @@
+:where(.site-header, .site-drawer, .site-search-dialog, .site-page, .docs-shell)
+  :focus-visible,
+[data-slot="code-block-content"]:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+[data-slot="code-block-content"]:focus-visible {
+  outline-offset: -4px;
+}
+
+.site-overlay {
+  position: fixed;
+  inset: 0;
+  background: #0007;
+  backdrop-filter: blur(2px);
+}
+.site-drawer,
+.site-search-dialog {
+  position: fixed;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 60px #0004;
+}
+
+.site-drawer {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 23rem);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-left: 1px solid var(--sidebar-border);
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  transition: transform 200ms ease;
+}
+
+.site-drawer:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(100%);
+}
+.site-drawer-inner {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+.site-drawer-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--background);
+  font-weight: 550;
+}
+
+.site-drawer-link:hover {
+  background: var(--accent);
+}
+.site-drawer-link[aria-current] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.site-drawer-link:has(svg:only-child):where([target]) {
+  justify-content: center;
+}
+
+.site-search-dialog {
+  inset: clamp(1rem, 12dvh, 7rem) 0 auto;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(calc(100% - 1.5rem), 40rem);
+  max-height: min(80dvh, 36rem);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.site-search-dialog input:focus-visible {
+  outline: none;
+}
+@media (max-width: 40rem) {
+  .site-search-dialog {
+    top: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+  }
+}
