@@ -51,25 +51,25 @@ async function decodeIcon(icon: string, data: unknown) {
   throw fail(400)
 }
 const random = () => randomBytes(32).toString("base64url")
-const sessionSeconds = 12 * 3600
 const uuid = (id: unknown): id is string =>
   typeof id === "string" &&
   /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
     id
   )
 
+function validSecret(value: string | undefined): value is string {
+  return (
+    !!value &&
+    value.trim().length >= 24 &&
+    value.length <= 512 &&
+    new Set(value.trim()).size >= 10
+  )
+}
+
 function config() {
   const secret = process.env.QT_DASHBOARD_SECRET
   const path = process.env.QT_DASHBOARD_DB
-  if (
-    !path ||
-    !isAbsolute(path) ||
-    !secret ||
-    secret.trim().length < 24 ||
-    secret.length > 512 ||
-    new Set(secret.trim()).size < 10
-  )
-    return
+  if (!path || !isAbsolute(path) || !validSecret(secret)) return
   return { secret, path }
 }
 
@@ -189,8 +189,6 @@ async function body(request: Request): Promise<Fields> {
 
 // 固定桶，不信任客户端传来的转发 IP，也不按任意输入分配内存。
 const limits = {
-  login: 12,
-  logout: 30,
   pair: 30,
   report: 900,
   // 6 台设备各 50 张图，读写分桶并预留重试余量。
@@ -301,31 +299,17 @@ export function dashboard(action: Action) {
       (site && site !== "same-origin" && site !== "none")
     )
       return fail(403)
-    const name = secure ? "__Host-qt-dashboard" : "qt-dashboard-local"
-    const cookie = (value: string, age: number) =>
-      `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure ? "; Secure" : ""}`
     const digest = (value: string) =>
       createHmac("sha256", secret).update(value).digest("hex")
     try {
       const client =
         action === "report" || action === "unpair" || action === "uploadIcon"
-      const admin = !client && action !== "login" && action !== "pair"
       const token = request.headers
         .get("authorization")
         ?.match(/^Bearer ([\w-]{43})$/i)?.[1]
       if (client && !token) return fail(401)
-      const session = request.headers
-        .get("cookie")
-        ?.split(";")
-        .map((s) => s.trim())
-        .find((s) => s.startsWith(`${name}=`))
-        ?.slice(name.length + 1)
-      if (admin && !session) return fail(401)
-      if (!admin && !allowed(action)) return fail(429)
+      if (!allowed(action)) return fail(429)
       const db = remoteStore(path)
-      const sessionHash = digest(`session:${session}`)
-      if (admin && !db.authorized(sessionHash)) return fail(401)
-      if (admin && !allowed(action)) return fail(429)
       if (action === "icon") {
         const id = url.searchParams.get("id")
         const icon = url.searchParams.get("icon")
@@ -352,20 +336,10 @@ export function dashboard(action: Action) {
           request.signal,
           () => {
             const current = config()
-            return (
-              current?.path === path &&
-              current.secret === secret &&
-              db.authorized(sessionHash)
-            )
+            return current?.path === path && current.secret === secret
           },
           () => db.snapshot(id)
         )
-      }
-      if (action === "logout") {
-        db.logout(sessionHash)
-        const result = ok()
-        result.headers.set("Set-Cookie", cookie("", 0))
-        return result
       }
       if (action === "code") {
         const code = randomBytes(16).toString("hex")
@@ -373,21 +347,6 @@ export function dashboard(action: Action) {
         return ok({ code })
       }
       const data = await body(request)
-      if (action === "login") {
-        if (
-          typeof data.secret !== "string" ||
-          !timingSafeEqual(
-            Buffer.from(hash(data.secret)),
-            Buffer.from(hash(secret))
-          )
-        )
-          return fail(401)
-        const value = random()
-        db.login(digest(`session:${value}`), Date.now() + sessionSeconds * 1000)
-        const result = ok()
-        result.headers.set("Set-Cookie", cookie(value, sessionSeconds))
-        return result
-      }
       if (action === "pair") {
         if (!device(data.device) || typeof data.code !== "string" || !data.code)
           return fail(400)
@@ -403,7 +362,17 @@ export function dashboard(action: Action) {
       }
       if (!uuid(data.id)) return fail(400)
       if (action === "revoke") {
-        if (!db.authorized(sessionHash)) return fail(401)
+        const key = process.env.QT_DASHBOARD_REVOKE_KEY
+        if (
+          !validSecret(key) ||
+          key.trim() === secret.trim() ||
+          typeof data.key !== "string" ||
+          !timingSafeEqual(
+            Buffer.from(digest(data.key)),
+            Buffer.from(digest(key))
+          )
+        )
+          return fail(403)
         return db.remove(data.id, null) ? ok() : fail(404)
       }
       if (!token) return fail(401)

@@ -8,6 +8,9 @@ import { jsx, jsxs } from "react/jsx-runtime"
 import rehypeSlug from "rehype-slug"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 
+import { DocAgentRelay } from "@/components/docs/agent-relay-diagrams"
+import { DocPipeline } from "@/components/docs/pipeline-diagrams"
+import { DocTerminal } from "@/components/docs/terminal-demos"
 import {
   CodeBlock,
   CodeBlockActions,
@@ -26,6 +29,14 @@ import {
 
 export type Heading = { id: string; label: string; depth: number }
 
+// 文档中的流程配图由可交互的 Pipeline 组件渲染，路径与组件预设一一对应。
+const pipelineImages: Record<string, string> = {
+  "/images/docs/diagrams/download-flow.svg": "download",
+  "/images/docs/diagrams/playlist-flow.svg": "playlist",
+  "/images/docs/diagrams/dashboard-flow.svg": "dashboard",
+  "/images/docs/diagrams/data-boundaries.svg": "data",
+}
+
 function safeUrl(raw: string | undefined) {
   if (!raw) return null
   const url = raw.trim()
@@ -37,6 +48,10 @@ function safeUrl(raw: string | undefined) {
 }
 
 async function codeBlock(code: string, lang: string, meta: string) {
+  const widget = (meta.trim() || code.trim()) as string
+  if (lang === "pipeline") return <DocPipeline name={widget} />
+  if (lang === "agent-relay") return <DocAgentRelay name={widget} />
+  if (lang === "terminal-replay") return <DocTerminal name={widget} />
   const raw = code.replace(/\n$/, "")
   const plain = raw.split("\n")
   const highlighted = await highlightCode(raw, lang).catch(() => null)
@@ -223,6 +238,22 @@ export async function renderMarkdown(
         if (child.tagName === "p") {
           const image = child.children.length === 1 ? child.children[0] : null
           if (image?.type === "element" && image.tagName === "img") {
+            const src =
+              typeof image.properties.src === "string"
+                ? image.properties.src.trim()
+                : ""
+            const pipeline = pipelineImages[src]
+            if (pipeline) {
+              const id = String(codeId++)
+              const caption =
+                typeof image.properties.alt === "string"
+                  ? image.properties.alt
+                  : ""
+              child.tagName = "pre"
+              child.properties = { dataCodeId: id }
+              blocks.set(id, <DocPipeline name={pipeline} caption={caption} />)
+              return
+            }
             child.tagName = "figure"
             if (
               typeof image.properties.alt === "string" &&

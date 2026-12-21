@@ -206,12 +206,19 @@ export function BlogList({ posts }: { posts: BlogMeta[] }) {
         )}
       </div>
       {visible.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul
+          className="grid gap-4"
+          style={{
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%, 16rem), 22rem))",
+            justifyContent: "start",
+          }}
+        >
           {visible.map((post) => (
             <li key={post.slug}>
               <Link
                 href={blogHref(post.slug)}
-                className="site-card group flex h-full min-w-0 flex-col gap-3 p-3 hover:border-foreground/35 motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
+                className="site-card group flex h-full min-w-0 flex-col gap-3 p-3 hover:border-foreground/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
               >
                 <Cover post={post} />
                 <div className="space-y-1.5 px-1 pb-1">

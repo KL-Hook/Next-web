@@ -9,6 +9,10 @@
   background: color-mix(in oklch, var(--card) 85%, transparent);
   backdrop-filter: blur(12px);
 }
+.site-hero-button,
+.site-primary-button.site-hero-button {
+  border-radius: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .site-canvas,

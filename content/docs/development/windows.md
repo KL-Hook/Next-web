@@ -1,5 +1,14 @@
 以下步骤适用于 Windows 11 x64，在原生 PowerShell 中运行已有的 `QT-Hook` 桌面项目。WSL 中的 Linux 工具链不能替代 Windows 的 MSVC 链接器和 WebView2。
 
+## 区分运行时和应用安装包
+
+只运行成品时，不需要 Rust、Dioxus CLI 或 C++ 编译工具。当前 Windows 发布目标为 x64，三种文件任选其一：
+
+- `windows_x64_setup.exe` 是 NSIS 安装器，`windows_x64.msi` 是 Windows Installer 包。
+- `windows_x64_portable.exe` 是应用主程序，直接运行，不是把安装器改名。界面资源嵌入 EXE，但配置和日志仍会写入用户目录。
+
+**三种形式都需要系统已有 WebView2 Runtime。** `packages/desktop/Dioxus.toml` 设定 `webview_install_mode = "Skip"`，安装器不随包分发或自动安装该运行时。安装 QT-Hook 成功不代表 WebView2 已就绪。
+
 ## 安装编译工具和窗口运行时
 
 1. 安装 [Visual Studio C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/)。在安装器中选择「使用 C++ 的桌面开发」，确认包含 x64 MSVC 工具和 Windows SDK。无需安装完整 IDE。
@@ -17,7 +26,7 @@ rustup show active-toolchain
 rustc -vV
 ```
 
-仓库的 `rust-toolchain.toml` 固定 Rust 1.100。检查 `rustc -vV` 的 `host` 是否为 `x86_64-pc-windows-msvc`。如果当前环境仍选中 GNU 工具链，可在本次 PowerShell 会话显式指定已安装的版本：
+工作空间当前为 `0.1.0`，使用 Rust 2024 edition，`Cargo.lock` 锁定 Dioxus Desktop `0.7.10`。仓库的 `rust-toolchain.toml` 固定 Rust 1.100。检查 `rustc -vV` 的 `host` 是否为 `x86_64-pc-windows-msvc`。如果当前环境仍选中 GNU 工具链，可在本次 PowerShell 会话显式指定已安装的版本：
 
 ```powershell
 $env:RUSTUP_TOOLCHAIN = '1.100-x86_64-pc-windows-msvc'
@@ -42,7 +51,19 @@ dx serve --platform desktop
 
 如果关闭窗口后应用仍在托盘中，从托盘退出，再用 `Ctrl+C` 停止开发服务。在当前目录执行 `Set-Location ..\..` 可回到仓库根目录，继续[工作空间检查](/docs/delivery/ci)。
 
-Windows 可以直接在桌面端查看资源。要从浏览器查看，请使用[私有看板](/docs/web/site)的上传共享和配对功能。「本地直连（开发版）」需要 Unix 套接字，Windows 原生调试构建也不会启用它。
+Windows 可以直接在桌面端查看资源。要从浏览器查看，请使用[私有看板](/docs/web/site)的上传共享和配对功能。「本地直连」需要 Unix 套接字，Windows 原生调试构建也不会启用它。
+
+## 本地试包
+
+退出开发进程后，在 `QT-Hook\packages\desktop` 执行：
+
+```powershell
+dx bundle --locked --platform desktop --release --out-dir bundles --package-types nsis --package-types msi
+Get-ChildItem .\bundles
+Get-Item ..\..\target\dx\qt-hook\bundle\windows\qt-hook.exe
+```
+
+前一个目录用于核对两种安装器，最后一行定位工作流提取的便携版源文件。分别测试安装、启动和卸载；便携版则单独复制主程序到空目录，确认图标、样式和页面加载正常。
 
 ## 常见问题
 

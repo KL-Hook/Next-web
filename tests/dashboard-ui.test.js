@@ -44,9 +44,12 @@ test("本机详情不可撤销，远程详情保留移除入口", () => {
   const html = content({ deviceId: "local" })
   expect(html).not.toContain("移除设备")
   expect(html).toContain("不可撤销")
-  expect(content({ deviceId: "remote-a" })).toContain("移除设备")
+  const remote = content({ deviceId: "remote-a" })
+  expect(remote).toContain("移除设备")
+  expect(remote).toContain('type="password"')
+  expect(remote).toContain("设备移除密钥")
 })
-test("添加设备说明区分开发版直连和远程登录配对", () => {
+test("添加设备说明区分开发版直连和远程配对", () => {
   const guide = (kind) =>
     renderToStaticMarkup(
       createElement(AddGuide, {
@@ -58,7 +61,8 @@ test("添加设备说明区分开发版直连和远程登录配对", () => {
   expect(guide("local")).toContain("仅开发版")
   const html = guide("remote")
   for (const text of [
-    "登录",
+    "站点根地址",
+    "看板连接",
     "一次性配对码",
     "https://example.org",
     "5 分钟内有效",

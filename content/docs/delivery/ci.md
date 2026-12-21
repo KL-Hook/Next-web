@@ -1,4 +1,4 @@
-`Next-web` 和 `QT-Hook` 是两个独立仓库，当前都没有提交 GitHub Actions 工作流。下面是可以在本地复现的检查和构建步骤。推送提交或标签不会凭这些命令自动生成安装包、签名或发布草稿。
+`Next-web` 和 `QT-Hook` 是两个独立仓库。站点按 `package.json` 在本地检查；桌面仓库通过 `.github/workflows/rust.yml` 检查代码，通过 `release.yml` 试包或创建发布草稿。**手动运行不会发布，推送匹配标签也不会自动公开版本。**
 
 ## 检查站点
 
@@ -20,7 +20,9 @@ bun run test:content http://localhost:3000
 
 ## 检查桌面工作空间
 
-按 [Linux](/docs/development/linux) 或 [Windows](/docs/development/windows) 指南准备编译环境。在 `QT-Hook` 根目录逐条执行，任一步失败就停下：
+`Rust checks` 在面向 `main` 的拉取请求、手动运行或其他工作流调用时执行，不监听普通分支推送。检查环境是 Ubuntu 24.04，超时 20 分钟。`rustup` 从 `rust-toolchain.toml` 读取 Rust 1.100、rustfmt 和 Clippy。工作空间使用 Rust 2024 edition，`Cargo.lock` 锁定 Dioxus Desktop 0.7.10。
+
+按 [Linux](/docs/development/linux)、[Windows](/docs/development/windows) 或 [macOS](/docs/development/macos) 开发指南准备环境。在 `QT-Hook` 根目录逐条执行，任一步失败就停下：
 
 ```bash
 cargo fmt --all -- --check
@@ -30,20 +32,49 @@ cargo clippy --workspace --locked --all-targets -- -D warnings
 git diff --check
 ```
 
-`--locked` 要求现有 `Cargo.lock` 可用。`--all-targets` 检查当前平台的各类 Cargo 目标，不代表已在其他操作系统上通过验证。
+本地 `git diff --check` 检查未暂存差异。CI 检出两层历史，用 `git diff --check HEAD^ HEAD` 比较当前提交和第一父提交。`--locked` 要求现有 `Cargo.lock` 可用；`--all-targets` 不等于跨系统测试。
 
-## 运行与打包
+## 选择试包或发布草稿
 
-在 `QT-Hook/packages/desktop` 运行 `dx serve --platform desktop`。确认窗口能显示、下载和设置等页面能切换，并按托盘设置检查关闭、恢复和退出。编译成功不能代替这一步。
+`Release` 同时调用 Rust 检查并读取根 `Cargo.toml` 的 `[workspace.package].version`。两项都成功后才进入打包矩阵。
 
-在 Debian 或 Ubuntu 上，停止开发进程后，可在同一目录构建安装包：
+- **手动试包**：在 Actions 中手动运行 `Release`。即使选择标签，也只上传测试产物，不创建 Release 草稿。
+- **标签发版**：推送 `dioxus-v*` 标签触发工作流，标签必须严格等于 `dioxus-v` 加工作空间版本。当前 `0.1.0` 对应 `dioxus-v0.1.0`。前缀匹配但版本不符会在版本检查失败；旧式 `v*` 不触发。
 
-```bash
-dx bundle --platform desktop --release --package-types deb
+```pipeline ci-release
+
 ```
 
-`Dioxus.toml` 声明了应用标识、图标和 Debian 运行依赖。构建后按终端输出定位 `.deb`，在目标系统单独验证安装和启动。
+## 原生构建矩阵
 
-## 区分发布和更新检查
+每个任务限时 90 分钟，某个平台失败不会立即取消其他平台。工作流按 Rust 主机架构下载并核对 `dx` 0.7.10，下载或校验失败时回退到 Cargo 安装。下表文件名都省略了 `QT-Hook_<版本>_` 前缀。
 
-桌面端从 `KL-Hook/QT-Hook` 的 GitHub Releases 查找 `dioxus-v` 加语义版本号的正式版本，例如 `dioxus-v0.1.0`。草稿、预发布和旧版 `v*` 标签不参与这条更新检查。这个命名规则用于识别版本，不是发布触发器。
+| 运行器           | Actions 产物            | 文件名后缀                                                             |
+| ---------------- | ----------------------- | ---------------------------------------------------------------------- |
+| `windows-2022`   | `packages-windows_x64`  | `windows_x64_setup.exe`、`windows_x64.msi`、`windows_x64_portable.exe` |
+| `ubuntu-24.04`   | `packages-linux_x86_64` | `linux_amd64.deb`、`linux_x86_64.rpm`、`linux_x86_64.AppImage`         |
+| `macos-15-intel` | `packages-macos_x64`    | `macos_x64.dmg`                                                        |
+| `macos-15`       | `packages-macos_arm64`  | `macos_arm64.dmg`                                                      |
+
+在 `QT-Hook/packages/desktop` 本地复现时，先按平台指南准备依赖。在对应平台选择一行；macOS 还需先按指南安装 `llvm-tools-preview` 并设置 LLVM 库路径。
+
+```bash
+# Windows x64
+dx bundle --locked --platform desktop --release --out-dir bundles --package-types nsis --package-types msi
+# Linux x86_64
+APPIMAGE_EXTRACT_AND_RUN=1 dx bundle --locked --platform desktop --release --out-dir bundles --package-types deb --package-types rpm --package-types appimage
+# macOS 原生架构
+dx bundle --locked --platform desktop --release --out-dir bundles --package-types dmg
+```
+
+工作流核对运行器架构，要求每个文件模式恰好匹配一个非空文件，再复制到仓库根目录的 `dist` 并统一命名，测试产物保留 14 天。若收集失败，检查 `packages/desktop/bundles` 中是否缺包或有旧包重名。Windows 便携版例外：它取自 `target/dx/qt-hook/bundle/windows/qt-hook.exe`，不是 NSIS 安装器。
+
+## 草稿验收与公开发布
+
+只有标签推送且整个矩阵成功时，`draft` 任务才获得 `contents: write`。它合并四组产物，要求恰有八个 `QT-Hook_*` 文件，生成 `SHA256SUMS`，验证远端标签并创建含自动发布说明的未公开草稿。没有草稿时先核对触发方式、版本检查及四个打包任务。
+
+公开前由维护者完成以下检查：
+
+1. 核对标签、说明和八个文件。在同一目录下载全部文件和清单，用 `sha256sum -c SHA256SUMS` 核对内容。校验和不能代替代码签名；工作流未显式配置 Windows 签名或 macOS 公证。
+2. 在对应架构和系统上验证安装或直接启动，确认图标和样式、下载和设置页切换、关闭与恢复、彻底退出。Windows 的 NSIS、MSI 和便携版均依赖系统 WebView2 Runtime，`webview_install_mode = "Skip"` 不负责安装运行时。
+3. 验收通过后再人工公开草稿。桌面端检查 `KL-Hook/QT-Hook` 的 GitHub Releases，按语义版本比较 `dioxus-v` 正式版本，忽略草稿、预发布、带预发布后缀的版本和旧式 `v*` 标签。上传测试包或创建草稿不会让用户收到正式更新提示。

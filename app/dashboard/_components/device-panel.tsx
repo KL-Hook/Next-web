@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import KeyReveal from "@/components/react-bits/key-reveal"
 import { Button } from "@/components/ui/button"
 import {
   type Entry,
@@ -78,9 +79,9 @@ export default function DevicePanel({
   const router = useRouter()
   const [devices, setDevices] = useState<Entry[]>([])
   const [choices, setChoices] = useState<Entry[]>()
-  const [session, setSession] = useState<
-    "connecting" | "login" | "ready" | "retry"
-  >("connecting")
+  const [session, setSession] = useState<"connecting" | "ready" | "retry">(
+    "connecting"
+  )
   const [now, setNow] = useState(0)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -88,13 +89,12 @@ export default function DevicePanel({
   const [guide, setGuide] = useState<"local" | "remote" | null>(null)
   const localDevice = useLocalDevice(local, deviceId === "local")
   const remoteId = deviceId === "local" ? undefined : deviceId
-  const locked = session === "login"
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
   useEffect(() => {
-    if (!remote || locked) return
+    if (!remote) return
     const windowMs = remoteId ? 1800000 : 60000
     let stop = () => {}
     function connect() {
@@ -119,14 +119,6 @@ export default function DevicePanel({
             headers: { Accept: "text/event-stream" },
           })
           if (signal.aborted) return
-          if (response.status === 401) {
-            stop()
-            setSession("login")
-            setChoices(undefined)
-            setDevices([])
-            setCode("")
-            return
-          }
           if (!response.ok || !response.body) throw new Error()
           await readMessages(response.body, (entries) => {
             if (signal.aborted) return
@@ -157,12 +149,9 @@ export default function DevicePanel({
       stop()
       document.removeEventListener("visibilitychange", connect)
     }
-  }, [remote, remoteId, locked])
+  }, [remote, remoteId])
 
-  async function action(
-    path: "login" | "logout" | "code" | "revoke",
-    body: object = {}
-  ) {
+  async function action(path: "code" | "revoke", body: object = {}) {
     if (path === "revoke" && (!remoteId || !remote)) return
     setBusy(true)
     setError("")
@@ -173,15 +162,11 @@ export default function DevicePanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })
-      if (response.status === 401 || (path === "logout" && response.ok)) {
-        setChoices(undefined)
-        setDevices([])
-        setSession("login")
-        if (path === "login") setError("密钥不正确")
+      if (path === "revoke" && response.status === 403) {
+        setError("移除密钥不正确或站点未开放网页移除。也可在桌面端解除配对。")
         return
       }
       if (!response.ok) throw new Error()
-      if (path === "login") setSession("connecting")
       if (path === "code") setCode((await response.json()).code)
       if (path === "revoke") router.replace("/dashboard")
     } catch {
@@ -190,32 +175,6 @@ export default function DevicePanel({
       setBusy(false)
     }
   }
-  const login = locked && (
-    <form
-      className="mx-auto max-w-sm space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void action("login", {
-          secret: new FormData(event.currentTarget).get("secret"),
-        })
-      }}
-    >
-      <p className="font-semibold">登录后查看远程设备</p>
-      <label className="block text-sm">
-        访问密钥
-        <input
-          required
-          type="password"
-          autoComplete="current-password"
-          name="secret"
-          className="mt-2 block w-full rounded-lg border bg-background p-2"
-        />
-      </label>
-      <Button type="submit" disabled={busy}>
-        登录
-      </Button>
-    </form>
-  )
   const listed = !remoteId || !choices || choices.some((d) => d.id === remoteId)
   const visibleDevices = listed ? devices : []
   const options = deviceList(localDevice, choices ?? devices)
@@ -244,71 +203,110 @@ export default function DevicePanel({
             />
           )}
           {!deviceId && (
-            <Button
-              aria-expanded={!!guide}
-              onClick={() => {
-                setGuide(guide ? null : local ? "local" : "remote")
-                setCode("")
-              }}
-            >
-              添加设备
-            </Button>
-          )}
-          {remote && !locked && session !== "connecting" && (
-            <Button
-              disabled={busy}
-              variant="ghost"
-              onClick={() => action("logout")}
-            >
-              退出登录
-            </Button>
-          )}
-        </div>
-      </div>
-      {guide && (
-        <section
-          className="space-y-3 rounded-xl border p-4 text-sm"
-          aria-label="添加设备"
-        >
-          <div className="flex flex-wrap gap-2">
-            {(["local", "remote"] as const).map((kind) => (
+            <div className="relative">
               <Button
-                key={kind}
-                variant={guide === kind ? "default" : "outline"}
-                aria-pressed={guide === kind}
+                aria-expanded={!!guide}
                 onClick={() => {
-                  setGuide(kind)
+                  setGuide(guide ? null : local ? "local" : "remote")
                   setCode("")
                 }}
               >
-                {kind === "local" ? "本机直连" : "远程设备"}
+                添加设备
               </Button>
-            ))}
-          </div>
-          <AddGuide
-            kind={guide}
-            remote={remote}
-            origin={window.location.origin}
-          />
-          {guide === "remote" && session === "ready" && (
-            <Button disabled={busy} onClick={() => action("code")}>
-              生成一次性配对码
-            </Button>
+              {guide && (
+                <section
+                  aria-label="添加设备"
+                  className="absolute right-0 z-20 mt-2 w-[30rem] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3 text-sm shadow-lg"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      className="inline-flex rounded-lg bg-muted p-1"
+                      role="group"
+                      aria-label="连接方式"
+                    >
+                      {(["local", "remote"] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          aria-pressed={guide === kind}
+                          onClick={() => {
+                            setGuide(kind)
+                            setCode("")
+                          }}
+                          className="cursor-pointer rounded-md px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                        >
+                          {kind === "local" ? "本机直连" : "远程设备"}
+                        </button>
+                      ))}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => {
+                        setGuide(null)
+                        setCode("")
+                      }}
+                    >
+                      收起
+                    </Button>
+                  </div>
+                  {guide === "remote" && code ? (
+                    <div className="mt-2">
+                      <p className="text-xs text-muted-foreground">
+                        一次性配对码
+                      </p>
+                      <div className="mt-1.5 flex justify-center">
+                        <KeyReveal
+                          key={code}
+                          value={code}
+                          label="配对码"
+                          mode="toggle"
+                          hideAfter={5000}
+                          prefix={4}
+                          suffix={4}
+                          width={424}
+                          radius={14}
+                          background="#19191b"
+                          color="#fafafa"
+                          accent="#91dfbf"
+                          stagger={16}
+                          showIcon
+                          copyable
+                          className="max-w-full"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <div className="min-w-0 flex-1 text-xs leading-5 text-muted-foreground">
+                        <AddGuide
+                          kind={guide}
+                          remote={remote}
+                          origin={window.location.origin}
+                        />
+                      </div>
+                      {guide === "remote" &&
+                        (session === "ready" ? (
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => action("code")}
+                          >
+                            生成一次性配对码
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            正在连接看板…
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
           )}
-          {guide === "remote" && code && !locked && (
-            <p role="status" className="wrap-anywhere">
-              一次性配对码：
-              <strong className="font-mono text-lg select-all">
-                {code}
-              </strong>{" "}
-              <Button variant="ghost" onClick={() => setCode("")}>
-                隐藏
-              </Button>
-            </p>
-          )}
-        </section>
-      )}
-      {login}
+        </div>
+      </div>
       {error && <p role="alert">{error}</p>}
       {remote && session === "connecting" ? (
         <p role="status">正在连接远程看板…</p>
@@ -324,7 +322,7 @@ export default function DevicePanel({
         disconnected={disconnected}
         ready={!remote || session === "ready"}
         busy={busy}
-        revoke={(id) => action("revoke", { id })}
+        revoke={(id, key) => action("revoke", { id, key })}
       />
     </>
   )
@@ -345,27 +343,20 @@ export function AddGuide({
   if (kind === "local")
     return (
       <p>
-        仅开发版支持。请在同一台电脑启动 QT-Hook
-        桌面开发版和网站开发服务器，在桌面端资源页点击状态右侧的齿轮并开启「本地直连（开发版）」，
-        再通过 localhost 打开看板。
+        仅开发版：同机运行桌面端与网站，开启「本地直连」后通过 localhost 访问。
       </p>
     )
+  if (!remote) return <p>本站未启用远程看板。</p>
   return (
-    <div className="space-y-2">
-      {!remote && <p>本站未启用远程看板。</p>}
-      <p>
-        用访问密钥登录看板，点击「添加设备 →
-        远程设备」生成一次性配对码。打开桌面端资源页状态右侧的齿轮设置，填写上传共享链接、设备名称和配对码，然后开启上传共享。不要在桌面端填写访问密钥。
-      </p>
-      <p>
-        站点地址：<code className="wrap-anywhere select-all">{origin}</code>
-        （其他设备须使用可访问的 HTTPS 地址）
-      </p>
-      <p>
-        配对码自生成起 {pairingCodeLifetimeMs / 60_000}{" "}
-        分钟内有效，且只能使用一次。
-      </p>
-    </div>
+    <p>
+      站点根地址{" "}
+      <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground select-all">
+        {origin}
+      </code>
+      ，在桌面端「看板连接 → 上传共享」填入该地址并粘贴一次性配对码；配对码{" "}
+      {pairingCodeLifetimeMs / 60_000}{" "}
+      分钟内有效，且只能使用一次，跨设备访问须使用 HTTPS。
+    </p>
   )
 }
 
@@ -425,7 +416,7 @@ export function DeviceContent({
   disconnected: boolean
   ready: boolean
   busy: boolean
-  revoke: (id: string) => void
+  revoke: (id: string, key: string) => void
 }) {
   const entries = deviceList(localDevice, devices)
   const selected = entries.find((d) => d.id === deviceId)
@@ -460,20 +451,41 @@ export function DeviceContent({
                 本机直连无需配对，不可撤销。
               </p>
             ) : (
-              <Button
-                variant="destructive"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `确认移除「${deviceName(selected)}」？移除后需要重新配对。`
-                    )
-                  )
-                    void revoke(selected.id)
-                }}
-              >
-                移除设备
-              </Button>
+              <details key={selected.id} className="text-sm">
+                <summary className="cursor-pointer text-destructive">
+                  移除设备
+                </summary>
+                <form
+                  className="mt-3 space-y-3"
+                  method="post"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    const form = event.currentTarget
+                    const key = new FormData(form).get("key")
+                    if (typeof key !== "string" || !key || busy) return
+                    form.reset()
+                    revoke(selected.id, key)
+                  }}
+                >
+                  <p>
+                    将删除「{deviceName(selected)}
+                    」及其采样记录。再次接入需要重新配对。
+                  </p>
+                  <input
+                    name="key"
+                    type="password"
+                    autoComplete="off"
+                    required
+                    maxLength={512}
+                    aria-label="设备移除密钥"
+                    placeholder="输入设备移除密钥"
+                    className="mr-2 h-9 max-w-full border px-3"
+                  />
+                  <Button type="submit" variant="destructive" disabled={busy}>
+                    确认移除
+                  </Button>
+                </form>
+              </details>
             )}
           </>
         ) : (

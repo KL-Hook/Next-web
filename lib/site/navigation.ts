@@ -2,30 +2,37 @@ export const docPages = {
   index: { href: "/docs", label: "快速开始" },
 } as const
 
+export const docSections = ["使用手册", "开发文档"] as const
+
 export const docGroups = [
-  { label: "功能", folder: "features", files: { overview: "功能总览" } },
   {
-    label: "开发环境",
-    folder: "development",
-    files: { windows: "Windows", linux: "Linux" },
-  },
-  { label: "持续交付", folder: "delivery", files: { ci: "CI" } },
-  {
-    label: "依赖",
-    folder: "dependencies",
-    files: { "yt-dlp": "yt-dlp", ffmpeg: "FFmpeg" },
+    section: "使用手册",
+    label: "开始使用",
+    folder: "features",
+    files: { overview: "功能总览", install: "安装桌面应用" },
   },
   {
+    section: "使用手册",
     label: "下载",
     folder: "download",
-    files: { bilibili: "bilibili", cookie: "Cookie" },
+    files: {
+      queue: "下载队列",
+      bilibili: "Bilibili 下载",
+      youtube: "YouTube 下载",
+      x: "X 下载",
+      audio: "音频提取",
+      sites: "支持的网站",
+      cookie: "Cookie",
+    },
   },
   {
-    label: "资源监控",
+    section: "使用手册",
+    label: "资源与设备",
     folder: "monitor",
     files: { desktop: "桌面端监控", dashboard: "Web 仪表盘" },
   },
   {
+    section: "使用手册",
     label: "设置",
     folder: "settings",
     files: {
@@ -33,18 +40,56 @@ export const docGroups = [
       startup: "启动与托盘",
       proxy: "网络代理",
       update: "更新",
+      data: "数据与隐私",
     },
   },
-  { label: "站点", folder: "web", files: { site: "站点与工作台" } },
-].map(({ label, folder, files }) => ({
+  {
+    section: "使用手册",
+    label: "依赖工具",
+    folder: "dependencies",
+    files: { "yt-dlp": "yt-dlp", ffmpeg: "FFmpeg" },
+  },
+  {
+    section: "开发文档",
+    label: "开发环境",
+    folder: "development",
+    files: {
+      stack: "技术栈与版本",
+      web: "网站开发环境",
+      windows: "Windows",
+      linux: "Linux",
+      macos: "macOS",
+    },
+  },
+  {
+    section: "开发文档",
+    label: "持续交付",
+    folder: "delivery",
+    files: { ci: "CI" },
+  },
+  {
+    section: "开发文档",
+    label: "站点与接口",
+    folder: "web",
+    files: {
+      site: "站点与工作台",
+      architecture: "项目架构与数据流",
+      api: "API 接口参考",
+      troubleshooting: "常见问题排查",
+    },
+  },
+].map(({ section, label, folder, files }) => ({
+  section,
   label,
   folder,
   pages: Object.entries(files).map(([slug, title]) => ({
+    section,
+    group: label,
     folder,
     slug,
     label: title,
     href: `/docs/${folder}/${slug}`,
-    keywords: `${label} ${slug}`,
+    keywords: `${section} ${label} ${folder} ${slug}`,
   })),
 }))
 
@@ -62,10 +107,9 @@ export const primaryLinks = [
 export const siteName = "QT-Hook"
 export const defaultGithubUsername = "KL-Hook"
 export const githubUrl = `https://github.com/${defaultGithubUsername}`
-export const searchLinks = [
-  ...primaryLinks.filter(({ href }) => href !== docPages.index.href),
-  { href: "/login", label: "登录", keywords: "login 账户" },
-] as const
+export const searchLinks = primaryLinks.filter(
+  ({ href }) => href !== docPages.index.href
+)
 
 export function matchesPath(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))

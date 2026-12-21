@@ -18,8 +18,13 @@ import {
   type ReactNode,
 } from "react"
 
-import type { Heading } from "@/lib/markdown/render"
-import { docGroups, docPages, siteName } from "@/lib/site/navigation"
+import {
+  docGroups,
+  docLinks,
+  docPages,
+  docSections,
+  siteName,
+} from "@/lib/site/navigation"
 
 const query = "(min-width: 50rem)"
 function subscribe(listener: () => void) {
@@ -50,14 +55,22 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
 export function Reader({
   title,
   href,
-  headings,
+  section,
+  group,
   children,
 }: {
   title: string
   href: string
-  headings: Heading[]
+  section: string
+  group: string
   children: ReactNode
 }) {
+  const position = docLinks.findIndex((link) => link.href === href)
+  const previous = position > 0 ? docLinks[position - 1] : undefined
+  const next =
+    position >= 0 && position < docLinks.length - 1
+      ? docLinks[position + 1]
+      : undefined
   const wide = useSyncExternalStore(
     subscribe,
     () => window.matchMedia(query).matches,
@@ -66,11 +79,10 @@ export function Reader({
   const { override, setOverride, openGroup, setOpenGroup } =
     useContext(DirectoryContext)
   const [focus, setFocus] = useState(false)
-  const [active, setActive] = useState("intro")
-  const [chaptersExpanded, setChaptersExpanded] = useState(false)
   const expanded = override?.wide === wide ? override.open : wide
   const mobileOpen = !wide && expanded
   const reading = useRef<HTMLDivElement>(null)
+  const progress = useRef<HTMLSpanElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const close = useRef<HTMLButtonElement>(null)
 
@@ -106,6 +118,12 @@ export function Reader({
       pending = 0
       if (!container) return
       const line = container.getBoundingClientRect().top + 55
+      const max = container.scrollHeight - container.clientHeight
+      const ratio =
+        max > 0 ? Math.min(1, Math.max(0, container.scrollTop / max)) : 0
+      if (progress.current) {
+        progress.current.style.transform = `scaleX(${ratio})`
+      }
       const atBottom =
         container.scrollTop > 0 &&
         container.scrollHeight - container.clientHeight - container.scrollTop <
@@ -123,7 +141,6 @@ export function Reader({
       previous?.removeAttribute("data-active")
       current?.setAttribute("data-active", "")
       previous = current
-      setActive(current?.dataset.readingSection || "intro")
     }
     function schedule() {
       if (!pending) pending = requestAnimationFrame(update)
@@ -197,77 +214,55 @@ export function Reader({
           >
             {docPages.index.label}
           </Link>
-          {docGroups.map(({ label, folder: groupId, pages }) => {
-            const isOpen = openGroup === groupId
-            return (
-              <div key={groupId}>
-                <button
-                  type="button"
-                  className="docs-outline-item docs-disclosure"
-                  aria-controls={`docs-group-${groupId}`}
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenGroup(isOpen ? undefined : groupId)}
-                >
-                  {label}
-                  <ChevronRight className="size-4" aria-hidden />
-                </button>
-                <ul
-                  id={`docs-group-${groupId}`}
-                  className="docs-subnav"
-                  hidden={!isOpen}
-                >
-                  {pages.map((page) => (
-                    <li key={page.href}>
-                      <Link
-                        href={page.href}
-                        aria-current={href === page.href ? "page" : undefined}
-                        className="docs-outline-item"
+          {docSections.map((sectionLabel) => (
+            <div key={sectionLabel} className="docs-outline-section-group">
+              <p className="docs-outline-section">{sectionLabel}</p>
+              {docGroups
+                .filter((group) => group.section === sectionLabel)
+                .map(({ label, folder: groupId, pages }) => {
+                  const isOpen = openGroup === groupId
+                  return (
+                    <div key={groupId}>
+                      <button
+                        type="button"
+                        className="docs-outline-item docs-disclosure"
+                        aria-controls={`docs-group-${groupId}`}
+                        aria-expanded={isOpen}
+                        onClick={() =>
+                          setOpenGroup(isOpen ? undefined : groupId)
+                        }
                       >
-                        {page.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          })}
+                        {label}
+                        <ChevronRight className="size-4" aria-hidden />
+                      </button>
+                      <ul
+                        id={`docs-group-${groupId}`}
+                        className="docs-subnav"
+                        hidden={!isOpen}
+                      >
+                        {pages.map((page) => (
+                          <li key={page.href}>
+                            <Link
+                              href={page.href}
+                              aria-current={
+                                href === page.href ? "page" : undefined
+                              }
+                              className="docs-outline-item"
+                              onNavigate={() => {
+                                if (mobileOpen) closeMobileOutline()
+                              }}
+                            >
+                              {page.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+            </div>
+          ))}
         </nav>
-        {headings.length > 0 && (
-          <nav aria-label="本页章节" className="docs-chapter-nav">
-            <button
-              type="button"
-              className="docs-outline-item docs-disclosure"
-              aria-controls="docs-chapters"
-              aria-expanded={chaptersExpanded}
-              onClick={() => setChaptersExpanded((open) => !open)}
-            >
-              本页章节
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
-            <ul
-              id="docs-chapters"
-              className="docs-subnav"
-              hidden={!chaptersExpanded}
-            >
-              {headings.map((heading) => (
-                <li key={heading.id} data-depth={heading.depth}>
-                  <a
-                    href={`#${heading.id}`}
-                    className="docs-outline-item"
-                    aria-current={
-                      active === heading.id ? "location" : undefined
-                    }
-                    onClick={() => {
-                      if (mobileOpen) closeMobileOutline()
-                    }}
-                  >
-                    {heading.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
       </aside>
       <div className="docs-pane" inert={mobileOpen}>
         <div className="docs-toolbar">
@@ -286,12 +281,32 @@ export function Reader({
               <PanelLeftOpen aria-hidden />
             )}
           </button>
-          <div className="min-w-0 truncate">
-            <Link href={docPages.index.href} className="text-muted-foreground">
+          <nav
+            aria-label="面包屑"
+            className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
+          >
+            <Link
+              href={docPages.index.href}
+              className="shrink-0 hover:text-foreground"
+            >
               {siteName} 手册
-            </Link>{" "}
-            <span aria-hidden>/</span> {title}
-          </div>
+            </Link>
+            <span aria-hidden>/</span>
+            <span className="hidden shrink-0 sm:inline">{section}</span>
+            <span aria-hidden className="hidden sm:inline">
+              /
+            </span>
+            <span className="hidden shrink-0 md:inline">{group}</span>
+            <span aria-hidden className="hidden md:inline">
+              /
+            </span>
+            <span
+              className="min-w-0 truncate font-medium text-foreground"
+              aria-current="page"
+            >
+              {title}
+            </span>
+          </nav>
           <button
             type="button"
             aria-pressed={focus}
@@ -300,6 +315,9 @@ export function Reader({
           >
             <Focus className="size-4" aria-hidden /> 专注
           </button>
+          <div className="docs-progress" aria-hidden>
+            <span ref={progress} />
+          </div>
         </div>
         <div
           ref={reading}
@@ -312,6 +330,32 @@ export function Reader({
               <h1>{title}</h1>
             </section>
             {children}
+            {(previous || next) && (
+              <nav className="docs-pager" aria-label="相邻文档">
+                {previous ? (
+                  <Link
+                    href={previous.href}
+                    className="docs-pager-link docs-pager-prev"
+                  >
+                    <span>上一篇</span>
+                    <strong>{previous.label}</strong>
+                  </Link>
+                ) : (
+                  <span aria-hidden />
+                )}
+                {next ? (
+                  <Link
+                    href={next.href}
+                    className="docs-pager-link docs-pager-next"
+                  >
+                    <span>下一篇</span>
+                    <strong>{next.label}</strong>
+                  </Link>
+                ) : (
+                  <span aria-hidden />
+                )}
+              </nav>
+            )}
           </article>
         </div>
       </div>

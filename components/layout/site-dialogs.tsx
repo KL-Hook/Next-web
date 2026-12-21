@@ -29,19 +29,52 @@ import {
 } from "react"
 
 import { Button } from "@/components/ui/button"
-import { matchesSearch } from "@/lib/site/search"
+import {
+  activeSearchIndex,
+  searchEntry,
+  type SearchEntry,
+} from "@/lib/site/search"
 import { docLinks, searchLinks } from "@/lib/site/navigation"
 
 const searchIndexTtlMs = 60_000
 const scopes = ["全部", "博客", "文档", "页面"] as const
 const icons = { 博客: FileText, 文档: BookOpen, 页面: Navigation }
 
-type SearchEntry = { href: string; label: string; keywords?: string }
+function Highlight({ text, query }: { text: string; query: string }) {
+  const terms = [
+    ...new Set(
+      query
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    ),
+  ].sort((a, b) => b.length - a.length)
+  if (!terms.length) return text
+  const pattern = new RegExp(`(${terms.join("|")})`, "gi")
+  return (
+    <>
+      {text.split(pattern).map((part, index) =>
+        index % 2 === 1 ? (
+          <mark
+            key={index}
+            className="rounded-sm bg-amber-200/70 px-0.5 text-inherit dark:bg-amber-400/30"
+          >
+            {part}
+          </mark>
+        ) : (
+          part
+        )
+      )}
+    </>
+  )
+}
 
 export function SearchDialog({ blocked }: { blocked: boolean }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [articles, setArticles] = useState<SearchEntry[] | null>(null)
+  const [docs, setDocs] = useState<SearchEntry[] | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading"
   )
@@ -49,57 +82,81 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
   const [attempt, setAttempt] = useState(0)
   const inputId = useId()
   const [scope, setScope] = useState<(typeof scopes)[number]>("全部")
-  const [selected, setSelected] = useState(0)
+  const [selectedHref, setSelectedHref] = useState<string | null>(null)
   const results = [
-    ...(articles ?? []).map((entry) => ({ ...entry, kind: "博客" as const })),
-    ...docLinks.map((entry) => ({ ...entry, kind: "文档" as const })),
-    ...searchLinks.map((entry) => ({ ...entry, kind: "页面" as const })),
-  ].filter(
-    (entry) =>
-      (scope === "全部" || entry.kind === scope) &&
-      matchesSearch({ ...entry, label: `${entry.kind} ${entry.label}` }, query)
-  )
-  const active = results[selected] ? selected : 0
-  const showStatus =
-    (scope === "全部" || scope === "博客") && status !== "ready"
+    ...(articles ?? []).map((entry) => ({ entry, kind: "博客" as const })),
+    ...(docs ?? docLinks).map((entry) => ({ entry, kind: "文档" as const })),
+    ...searchLinks.map((entry) => ({ entry, kind: "页面" as const })),
+  ]
+    .filter(({ kind }) => scope === "全部" || kind === scope)
+    .flatMap(({ entry, kind }) => {
+      const keywords = "keywords" in entry ? (entry.keywords ?? "") : ""
+      const match = searchEntry(
+        { ...entry, keywords: `${kind} ${keywords}` },
+        query
+      )
+      return match
+        ? [
+            {
+              pageHref: entry.href,
+              href: match.href,
+              label: entry.label,
+              kind,
+              snippet: match.snippet,
+              sectionLabel: match.sectionLabel,
+              score: match.score,
+            },
+          ]
+        : []
+    })
+    .sort((a, b) => (query.trim() ? b.score - a.score : 0))
+  const active = activeSearchIndex(results, selectedHref)
+  const showStatus = scope !== "页面" && status !== "ready"
 
   useEffect(() => {
     if (open)
       document
         .getElementById(`${inputId}-${active}`)
         ?.scrollIntoView({ block: active ? "nearest" : "start" })
-  }, [open, active, query, scope, inputId])
+  }, [open, active, query, scope, inputId, articles, docs])
 
   const openSearch = useCallback(() => {
     if (open) return
-    setStatus(articles === null ? "loading" : "ready")
+    setStatus(articles === null || docs === null ? "loading" : "ready")
     setOpen(true)
-  }, [articles, open])
+  }, [articles, docs, open])
 
   function closeSearch() {
     setOpen(false)
     setQuery("")
     setScope("全部")
-    setSelected(0)
+    setSelectedHref(null)
   }
 
   useEffect(() => {
     if (!open || Date.now() < freshUntil.current) return
     const controller = new AbortController()
-    fetch("/api/blog-search", { cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("文章索引请求失败")
-        return response.json() as Promise<SearchEntry[]>
+    const load = async (url: string) => {
+      const response = await fetch(url, {
+        cache: "no-store",
+        signal: controller.signal,
       })
-      .then((entries) => {
-        if (controller.signal.aborted) return
-        freshUntil.current = Date.now() + searchIndexTtlMs
-        setArticles(entries)
-        setStatus("ready")
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setStatus("failed")
-      })
+      if (!response.ok) throw new Error("搜索索引请求失败")
+      return response.json() as Promise<SearchEntry[]>
+    }
+    Promise.allSettled([
+      load("/api/blog-search"),
+      load("/api/docs-search"),
+    ]).then(([blog, docIndex]) => {
+      if (controller.signal.aborted) return
+      let failed = false
+      if (blog.status === "fulfilled") setArticles(blog.value)
+      else failed = true
+      if (docIndex.status === "fulfilled") setDocs(docIndex.value)
+      else failed = true
+      if (!failed) freshUntil.current = Date.now() + searchIndexTtlMs
+      setStatus(failed ? "failed" : "ready")
+    })
     return () => controller.abort()
   }, [open, attempt])
 
@@ -163,11 +220,11 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
             }
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent text-base placeholder:text-muted-foreground"
-            placeholder="搜索博客、文档、页面或标签…"
+            placeholder="搜索博客、文档全文或页面…"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
-              setSelected(0)
+              setSelectedHref(null)
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || !results.length) return
@@ -177,7 +234,8 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
               } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault()
                 const step = event.key === "ArrowDown" ? 1 : -1
-                setSelected((active + step + results.length) % results.length)
+                const next = (active + step + results.length) % results.length
+                setSelectedHref(results[next].pageHref)
               }
             }}
           />
@@ -198,7 +256,7 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
               className="cursor-pointer border-b-2 border-transparent pb-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-current aria-pressed:font-medium aria-pressed:text-foreground"
               onClick={() => {
                 setScope(item)
-                setSelected(0)
+                setSelectedHref(null)
                 document.getElementById(inputId)?.focus()
               }}
             >
@@ -215,10 +273,10 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
           >
             {showStatus
               ? status === "loading"
-                ? "正在加载博客…"
-                : articles
-                  ? "刷新失败，显示上次加载的博客。"
-                  : "博客暂时无法加载。"
+                ? "正在加载搜索索引…"
+                : articles || docs
+                  ? "刷新失败，显示上次加载的内容。"
+                  : "搜索索引暂时无法加载，仍可搜索文档目录和页面。"
               : `${results.length} 项结果`}
           </p>
           {showStatus && status === "failed" && (
@@ -237,41 +295,61 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
             </Button>
           )}
           <div role="listbox" id={`${inputId}-list`} aria-label="搜索结果">
-            {results.map(({ href, label, kind }, index) => {
-              const Icon = icons[kind]
-              return (
-                <Link
-                  key={href}
-                  id={`${inputId}-${index}`}
-                  role="option"
-                  aria-selected={active === index}
-                  tabIndex={-1}
-                  href={href}
-                  prefetch={false}
-                  onNavigate={closeSearch}
-                  className="flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground"
-                >
-                  <Icon
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                  <span className="min-w-0 flex-1 font-medium wrap-anywhere">
-                    {label}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {kind}
-                  </span>
-                  {active === index ? (
-                    <CornerDownLeft aria-hidden className="size-4 shrink-0" />
-                  ) : (
-                    <ChevronRight
+            {results.map(
+              (
+                { pageHref, href, label, kind, snippet, sectionLabel },
+                index
+              ) => {
+                const Icon = icons[kind]
+                return (
+                  <Link
+                    key={pageHref}
+                    id={`${inputId}-${index}`}
+                    role="option"
+                    aria-selected={active === index}
+                    tabIndex={-1}
+                    href={href}
+                    prefetch={false}
+                    onNavigate={closeSearch}
+                    className="flex min-h-12 items-start gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground"
+                  >
+                    <Icon
                       aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground"
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                     />
-                  )}
-                </Link>
-              )
-            })}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium wrap-anywhere">
+                        <Highlight text={label} query={query} />
+                      </span>
+                      {snippet && (
+                        <span className="mt-0.5 block text-xs leading-5 wrap-anywhere text-muted-foreground">
+                          {sectionLabel && (
+                            <span className="text-foreground/70">
+                              {sectionLabel} ·{" "}
+                            </span>
+                          )}
+                          <Highlight text={snippet} query={query} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 shrink-0 text-xs text-muted-foreground">
+                      {kind}
+                    </span>
+                    {active === index ? (
+                      <CornerDownLeft
+                        aria-hidden
+                        className="mt-0.5 size-4 shrink-0"
+                      />
+                    ) : (
+                      <ChevronRight
+                        aria-hidden
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                      />
+                    )}
+                  </Link>
+                )
+              }
+            )}
           </div>
           {!results.length && !showStatus && (
             <p className="py-10 text-center text-sm text-muted-foreground">

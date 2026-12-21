@@ -21,8 +21,6 @@ if (!process.versions.bun) {
 }
 const routes = {}
 for (const name of [
-  "login",
-  "logout",
   "code",
   "pair",
   "report",
@@ -93,16 +91,16 @@ test("远程存储：保留最新 1800 条，跨设备清理离线样本", async
   }
 })
 
-test("远程看板：配置、认证、配对、上报、时间窗和撤销", async () => {
+test("远程看板：配置、配对、上报、时间窗和撤销", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qt-dashboard-"))
   const path = join(dir, "monitor.sqlite")
   const secret = randomBytes(32).toString("hex")
   const env = process.env
   const old = {
     QT_DASHBOARD_SECRET: env.QT_DASHBOARD_SECRET,
+    QT_DASHBOARD_REVOKE_KEY: env.QT_DASHBOARD_REVOKE_KEY,
     QT_DASHBOARD_DB: env.QT_DASHBOARD_DB,
   }
-  let cookie = ""
   const call = (
     name,
     data,
@@ -114,7 +112,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
     routes[name](
       new Request(`${base}/api/dashboard/${name}${query}`, {
         method: name === "stream" ? "GET" : "POST",
-        headers: { "content-type": "application/json", cookie, ...headers },
+        headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify(data),
         signal,
       })
@@ -140,43 +138,24 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
     for (const name of Object.keys(routes))
       assert.equal((await call(name)).status, 404)
     env.QT_DASHBOARD_SECRET = "x".repeat(35)
-    assert.equal((await call("login")).status, 404)
+    assert.equal((await call("code")).status, 404)
     env.QT_DASHBOARD_SECRET = secret
     env.QT_DASHBOARD_DB = "relative.db"
-    assert.equal((await call("login")).status, 404)
+    assert.equal((await call("code")).status, 404)
     env.QT_DASHBOARD_DB = path
-    for (const name of [
-      "stream",
-      "logout",
-      "code",
-      "revoke",
-      "report",
-      "unpair",
-    ])
+    for (const name of ["report", "unpair", "icon"])
       assert.equal((await call(name)).status, 401)
+    assert.deepEqual(await snapshot(), [])
     assert.equal(
-      (await call("login", { secret }, {}, "http://test.example")).status,
+      (await call("code", undefined, {}, "http://test.example")).status,
       403
     )
     assert.equal(
-      (await call("login", { secret }, { origin: "https://other.example" }))
+      (await call("code", undefined, { origin: "https://other.example" }))
         .status,
       403
     )
-    assert.equal(
-      (await call("login", { secret: "a".repeat(70000) })).status,
-      413
-    )
-    assert.equal((await call("login", { secret: "wrong" })).status, 401)
-    const local = await call("login", { secret }, {}, "http://127.0.0.1:3000")
-    assert.equal(local.status, 200)
-    assert.doesNotMatch(local.headers.get("set-cookie"), /Secure/)
-    const login = await call("login", { secret })
-    assert.match(login.headers.get("cache-control"), /no-store/)
-    const set = login.headers.get("set-cookie")
-    for (const flag of ["HttpOnly", "SameSite=Strict", "Secure"])
-      assert.ok(set.includes(flag))
-    cookie = set.split(";")[0]
+    assert.equal((await call("pair", { code: "a".repeat(70000) })).status, 413)
     const device = {
       name: "测试机",
       hostname: "host",
@@ -194,6 +173,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
     }
     const issue = async () => (await (await call("code")).json()).code
     const code = await issue()
+    assert.match(code, /^[a-f0-9]{32}$/)
     assert.equal(
       (await call("pair", { code, device: { ...device, cores: "0" } })).status,
       400
@@ -201,8 +181,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
     const { id, token } = await (await call("pair", { code, device })).json()
     assert.equal((await call("pair", { code, device })).status, 401)
     const db = readFileSync(path)
-    for (const value of [secret, token, code, cookie.split("=")[1]])
-      assert.ok(!db.includes(value))
+    for (const value of [secret, token, code]) assert.ok(!db.includes(value))
     const auth = { authorization: `Bearer ${token}` }
     const sample = {
       time: Date.now(),
@@ -329,7 +308,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
       createHash("sha256").update(Buffer.from(value, "base64")).digest("hex")
     const icon = digest(data)
     const payload = { id, icon, data }
-    const get = (deviceId, headers = { cookie }) =>
+    const get = (deviceId, headers = {}) =>
       GET(
         new Request(
           `https://test.example/api/dashboard/icon?id=${deviceId}&icon=${icon}`,
@@ -342,7 +321,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
       assert.equal((await sync([{ ...app, icon: invalid }])).status, 400)
     assert.equal((await call("icon", payload)).status, 401)
     assert.equal((await call("icon", payload, auth)).status, 404)
-    assert.equal((await get(id, auth)).status, 401)
+    assert.equal((await get(id, auth)).status, 404)
     assert.equal((await get("bad")).status, 400)
     for (const bad of [
       "UklGRiIAAABXRUJQVlA4TBUAAAAvRsARAAcQ/Y/+B4CE8H++FNH/1BAA",
@@ -383,6 +362,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
     ])
     assert.deepEqual(await (await sync([app])).json(), { ok: true })
     assert.deepEqual((await snapshot(id))[0].apps, [app])
+    assert.equal((await get(id, {})).status, 200)
     const image = await get(id)
     assert.equal(image.headers.get("content-type"), "image/webp")
     assert.match(image.headers.get("cache-control"), /private/)
@@ -424,7 +404,24 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
     assert.equal((await call("pair", retry)).status, 200)
     assert.equal((await call("pair", retry)).status, 401)
     assert.equal((await call("report", report, auth)).status, 401)
-    assert.equal((await call("revoke", { id: ids[1] })).status, 200)
+    const key = "test-only-revoke-1234567890"
+    const removal = { id: ids[1], key }
+    delete env.QT_DASHBOARD_REVOKE_KEY
+    assert.equal((await call("revoke", removal)).status, 403)
+    for (const invalid of [secret, "short", "x".repeat(32)]) {
+      env.QT_DASHBOARD_REVOKE_KEY = invalid
+      assert.equal(
+        (await call("revoke", { ...removal, key: invalid })).status,
+        403
+      )
+    }
+    env.QT_DASHBOARD_REVOKE_KEY = key
+    assert.equal((await call("revoke", { id: ids[1] })).status, 403)
+    assert.equal(
+      (await call("revoke", { ...removal, key: secret })).status,
+      403
+    )
+    assert.equal((await call("revoke", removal)).status, 200)
     assert.equal((await get(id)).status, 404)
     assert.equal((await get(ids[1])).status, 404)
     assert.deepEqual(await snapshot(ids[1]), [])
@@ -441,10 +438,7 @@ test("远程看板：配置、认证、配对、上报、时间窗和撤销", as
       assert.equal(res.status, 200)
       abort.abort()
     }
-    assert.equal((await call("logout")).status, 200)
-    assert.equal((await call("stream")).status, 401)
-    for (let i = 0; i < 12; i++) await call("login", { secret: "bad" })
-    assert.equal((await call("login", { secret })).status, 429)
+    assert.ok(Array.isArray(await snapshot()))
   } finally {
     for (const [key, value] of Object.entries(old)) {
       if (value === undefined) delete env[key]

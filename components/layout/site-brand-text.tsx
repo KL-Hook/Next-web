@@ -26,9 +26,9 @@ export function SiteBrandText() {
       <SignalType
         ref={signal}
         text={siteName}
-        color="#FFFFFF"
-        glowColor="#000000"
-        className="font-semibold drop-shadow-[0_0_2px_#000] dark:drop-shadow-none"
+        color="var(--foreground)"
+        glowColor="var(--background)"
+        className="font-semibold"
         unlit="outline"
         outlineWidth={1}
         outlineOpacity={0.28}

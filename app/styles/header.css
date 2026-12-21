@@ -63,6 +63,9 @@
   font-weight: 650;
   letter-spacing: -0.035em;
 }
+.site-brand-text {
+  filter: drop-shadow(0 0 2px var(--background));
+}
 .site-controls {
   margin-inline-start: auto;
 }

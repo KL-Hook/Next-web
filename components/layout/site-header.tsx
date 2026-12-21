@@ -131,27 +131,13 @@ export function SiteHeader() {
           <div className="site-desktop-slot" inert={compact}>
             <div data-measure-slot className="site-actions">
               <GithubLink />
-              <Link href="/login" className="site-primary-button">
-                登录
-              </Link>
             </div>
           </div>
           {compact && (
             <MobileNavigation
               open={drawerOpen}
               onOpenChange={setDrawerOpen}
-              actions={
-                <>
-                  <GithubLink drawer />
-                  <Link
-                    href="/login"
-                    onNavigate={closeDrawer}
-                    className="site-primary-button min-h-11"
-                  >
-                    登录
-                  </Link>
-                </>
-              }
+              actions={<GithubLink drawer />}
             >
               <nav aria-label="主导航" className="flex flex-col gap-2">
                 {primaryLinks.map(({ href, label }) => (

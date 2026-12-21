@@ -30,7 +30,6 @@ function open(path: string) {
       PRAGMA busy_timeout=1000;
       PRAGMA foreign_keys=ON;
       PRAGMA max_page_count=8192;
-      CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS devices(
         position INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, hash TEXT NOT NULL,
@@ -113,23 +112,6 @@ function open(path: string) {
     },
     cleanup,
     close: () => db.close(),
-    login(hash: string, expires: number) {
-      transaction(() => {
-        sql(
-          "DELETE FROM sessions WHERE expires<=? OR hash IN (SELECT hash FROM sessions ORDER BY expires DESC LIMIT -1 OFFSET 7)"
-        ).run(Date.now())
-        sql("INSERT INTO sessions VALUES(?,?)").run(hash, expires)
-      })
-    },
-    authorized(hash: string) {
-      return !!sql("SELECT 1 FROM sessions WHERE hash=? AND expires>?").get(
-        hash,
-        Date.now()
-      )
-    },
-    logout(hash: string) {
-      sql("DELETE FROM sessions WHERE hash=?").run(hash)
-    },
     issue(hash: string) {
       transaction(() => {
         sql(

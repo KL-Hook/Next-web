@@ -54,14 +54,14 @@ Windows 原生构建和发布构建没有上述本地监听。不要通过放宽
 
 ## 私有看板：桌面主动上报
 
-`app/dashboard/_components/dashboard.tsx` 根据两个服务端变量决定是否显示远程入口。接口还会在 `lib/monitor/remote.ts` 校验配置，因此看到登录框不代表配置有效。
+`app/dashboard/_components/dashboard.tsx` 根据两个服务端变量决定是否显示远程入口。接口还会在 `lib/monitor/remote.ts` 校验配置。
 
-- `QT_DASHBOARD_SECRET` 是看板访问密钥。可用 `openssl rand -hex 32` 生成，在服务端安全保存，不放进 `NEXT_PUBLIC_` 变量或桌面配置。
+- `QT_DASHBOARD_SECRET` 是服务端哈希密钥。可用 `openssl rand -hex 32` 生成，在服务端安全保存，不放进 `NEXT_PUBLIC_` 变量或桌面配置。
 - `QT_DASHBOARD_DB` 必须是持久化 SQLite 文件的绝对路径。放在公开目录之外，限制服务账号之外的访问，确保父目录可写。`lib/monitor/remote-store.ts` 按运行时加载 SQLite。
 
-使用 HTTPS 站点根地址；本机调试可使用 HTTP。在 `/dashboard` 登录，选择「添加设备 → 远程设备」生成一次性配对码。桌面端打开「上传共享」，填写站点根地址、名称和配对码。桌面通过 `POST /api/dashboard/pair` 建立会话，随后向 `POST /api/dashboard/report` 上报。浏览器通过 `/api/dashboard/stream` 查看设备列表和详情，不直接连接远程桌面。
+使用 HTTPS 站点根地址；本机调试可使用 HTTP。在 `/dashboard` 无需登录即可查看设备，选择「添加设备 → 远程设备」即可生成一次性配对码。桌面端打开「上传共享」，填写站点根地址和配对码。桌面通过 `POST /api/dashboard/pair` 建立会话，随后向 `POST /api/dashboard/report` 上报。浏览器通过 `/api/dashboard/stream` 查看设备列表和详情，不直接连接远程桌面。
 
-桌面端在本地数据目录的 `dashboard.json` 保存配对会话及共享开关，启动时尝试恢复。上报收到 401 时清除失效配对，403 时停止共享但保留配对。关闭上传不会删除已上报的数据。共享内容包括设备信息、资源指标及可选的应用时长汇总；下载队列和 Cookie 不属于看板数据。
+桌面端在本地数据目录的 `dashboard.json` 保存配对会话及共享开关，启动时尝试恢复。上报收到 401 时清除失效配对，403 时停止共享但保留配对。关闭上传不会删除已上报的数据。桌面端可凭设备令牌自行解绑。网页移除远程设备另需独立的 `QT_DASHBOARD_REVOKE_KEY`，未配置或无效时禁用网页移除。共享内容包括设备信息、资源指标及可选的应用时长汇总；下载队列和 Cookie 不属于看板数据。
 
 ## 检查、打包和版本识别
 

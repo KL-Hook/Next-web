@@ -1,5 +1,7 @@
 本页从已有的 `QT-Hook` 源码启动 Linux 桌面端。应用使用 Rust 和 Dioxus Desktop，窗口由 GTK 3 和 WebKitGTK 4.1 提供。运行桌面端不需要先启动 `Next-web`，也不需要安装 Bun。
 
+当前工作空间版本为 `0.1.0`，使用 Rust 2024 edition，`Cargo.lock` 锁定 Dioxus Desktop `0.7.10`。发布工作流使用 Ubuntu 24.04 x86_64；其他发行版的命令供本地搭建参考。
+
 ## 准备系统库
 
 只执行对应发行版的一组命令。下面列出编译器、WebView、托盘和常用构建工具；包名取决于发行版版本和已启用的软件源。
@@ -70,6 +72,19 @@ dx serve --platform desktop
 
 - 出现 `cannot open display`：检查当前会话是否能运行图形程序。纯 SSH 会话可以做编译检查，不能直接在本机桌面显示窗口。
 - 没有第二个窗口：先检查托盘或已有实例。应用使用单实例锁，重复启动会尝试激活原实例。
-- 需要与站点联调：在监控设置中开启「本地直连（开发版）」并保存，再按[站点与工作台](/docs/web/site)连接。普通发布构建不开放本地套接字。
+- 需要与站点联调：在资源页的「看板连接」开启「本地直连」并保存，再按[站点与工作台](/docs/web/site)连接同机的 Next-web 开发服务。桌面端按 Unix 平台判断是否可用，不按调试或发布构建区分。
+- 启动失败：先读终端的首条错误，再查看 `${XDG_DATA_HOME:-$HOME/.local/share}/qt-hook-desktop/logs/desktop.log`。日志尚未生成时，检查数据目录的写权限。
 
-结束调试时退出应用，在终端按 `Ctrl+C` 停止开发服务。完整检查和 Debian 打包命令见[持续交付](/docs/delivery/ci)。
+按当前托盘设置验证关闭窗口后的行为；若仍在后台，尝试从托盘恢复窗口，再彻底退出。终端按 `Ctrl+C` 停止开发服务。
+
+## 在 Ubuntu 24.04 试包
+
+仍在 `packages/desktop`，按发布工作流补齐打包工具。只做编译检查时可跳过此步。
+
+```bash
+sudo apt install libfuse2t64 patchelf file squashfs-tools desktop-file-utils
+APPIMAGE_EXTRACT_AND_RUN=1 dx bundle --locked --platform desktop --release \
+  --out-dir bundles --package-types deb --package-types rpm --package-types appimage
+```
+
+检查 `bundles` 下的 `.deb`、`.rpm` 和 `.AppImage`，按目标系统分别验收。`Dioxus.toml` 为 Debian 包声明了 `libwebkit2gtk-4.1-0`、`libgtk-3-0` 和 `libayatana-appindicator3-1` 运行依赖，不等同于开发包清单。完整检查和产物命名见[持续交付](/docs/delivery/ci)。

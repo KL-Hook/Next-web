@@ -27,9 +27,6 @@ export default function AboutPage() {
           </p>
           <h1 className="sr-only">关于 {githubUsername}</h1>
           <AboutSignature name={githubUsername} />
-          <p className="text-lg text-muted-foreground">
-            专注现代 Web 与底层工具链。
-          </p>
           <ul className="flex flex-wrap gap-2">
             {["Ubuntu / Omarchy", "Rust", "Bun + Next.js", "shadcn"].map(
               (tag) => (

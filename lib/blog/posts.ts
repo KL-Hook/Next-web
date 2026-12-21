@@ -248,11 +248,18 @@ export const getBlogPost = cache(
 )
 
 export async function getBlogSearchEntries() {
-  return (await getBlogIndex()).map(({ meta }) => ({
-    href: blogHref(meta.slug),
-    label: meta.title,
-    keywords: [meta.category, ...meta.tags].join(" "),
-  }))
+  return Promise.all(
+    (await getBlogIndex()).map(async ({ source, meta }) => {
+      const post = await readPost(source)
+      const { text } = describeMarkdown(post.body, meta.title)
+      return {
+        href: blogHref(meta.slug),
+        label: meta.title,
+        keywords: [meta.category, ...meta.tags].join(" "),
+        body: text,
+      }
+    })
+  )
 }
 
 export async function blogAsset(slug: string, parts: string[]) {
