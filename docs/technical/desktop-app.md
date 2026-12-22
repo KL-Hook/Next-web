@@ -28,7 +28,7 @@
 
 ## 本机直连：站点读取桌面快照
 
-仅当桌面构建同时满足 `debug_assertions` 和 `unix` 时，`packages/desktop/src/dashboard.rs` 才提供本地监听。以同一用户在同一台机器上分别启动两个进程。
+Windows 和 Unix 的桌面调试版、正式版都支持本地监听，Next-web 必须运行在开发模式。以同一用户在同一台机器上分别启动两个进程。
 
 终端一，从 `QT-Hook` 根目录执行：
 
@@ -37,7 +37,7 @@ cd packages/desktop
 dx serve --platform desktop
 ```
 
-在资源页的监控设置中打开资源监控和「本地直连（开发版）」并保存。终端二，从 `Next-web` 根目录执行：
+在资源页开启监控，在「看板连接」打开「本地直连」并保存。终端二，从 `Next-web` 根目录执行：
 
 ```bash
 bun install --frozen-lockfile
@@ -46,11 +46,11 @@ bun run dev
 
 访问 `http://localhost:3000/dashboard`，端口以实际输出为准。数据按以下顺序流动：
 
-1. 桌面端监听 `~/.qt-hook-dev/monitor-window.sock`。可在 Bash 中执行 `test -S "$HOME/.qt-hook-dev/monitor-window.sock" && echo OK` 检查套接字文件是否存在；这不代表采样已经开始。
+1. Windows 桌面端监听 `\\.\pipe\qt-hook-dev-monitor-window-v1`，Unix 桌面端监听 `~/.qt-hook-dev/monitor-window.sock`。在 Unix 上可用 Bash 执行 `test -S "$HOME/.qt-hook-dev/monitor-window.sock" && echo OK` 检查套接字文件是否存在；这不代表采样已经开始。
 2. `lib/monitor/socket.ts` 读取快照。`app/api/monitor/stream/route.ts` 仅接受开发环境、回环 Host 且 `Sec-Fetch-Site` 为 `same-origin` 的请求，否则返回 404。直接在地址栏打开接口不能替代页面联调。
 3. 浏览器通过 `/api/monitor/stream` 接收 `snapshot`、`samples` 和 `status` 事件。设备列表请求 1 分钟窗口，本机详情请求 30 分钟。页面隐藏时断开连接，恢复可见后重新连接。
 
-Windows 原生构建和发布构建没有上述本地监听。不要通过放宽站点接口检查来替代远程接入。
+Windows 下请在原生终端运行 Next-web，WSL 中的服务会尝试连接 Unix 套接字。不要通过放宽站点接口检查来替代远程接入。
 
 ## 私有看板：桌面主动上报
 

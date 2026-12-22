@@ -5,6 +5,7 @@ import {
   DialogBackdrop,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog"
@@ -12,10 +13,16 @@ import {
   BookOpen,
   ChevronRight,
   CornerDownLeft,
+  Eye,
+  EyeOff,
   FileText,
+  LockKeyhole,
+  LogIn,
+  Mail,
   Menu,
   Navigation,
   Search,
+  UserRoundPlus,
   X,
 } from "lucide-react"
 import Link from "next/link"
@@ -369,6 +376,178 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
   )
 }
 
+function AccountPassword({ confirm = false, registering = false }) {
+  const [visible, setVisible] = useState(false)
+  const id = useId()
+  const label = confirm ? "确认密码" : "密码"
+
+  return (
+    <div className="site-account-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="site-account-input">
+        <LockKeyhole aria-hidden className="size-[1.125rem] shrink-0" />
+        <input
+          id={id}
+          type={visible ? "text" : "password"}
+          autoComplete={registering ? "new-password" : "current-password"}
+          placeholder={`请输入${label}`}
+        />
+        <button
+          type="button"
+          className="site-account-reveal"
+          aria-label={`${visible ? "隐藏" : "显示"}${label}`}
+          onClick={() => setVisible(!visible)}
+        >
+          {visible ? (
+            <EyeOff aria-hidden className="size-4" />
+          ) : (
+            <Eye aria-hidden className="size-4" />
+          )}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function AccountDialog({ drawer = false }: { drawer?: boolean }) {
+  const [registering, setRegistering] = useState(false)
+  const [code, setCode] = useState("")
+  const [notice, setNotice] = useState("")
+  const emailId = useId()
+  const codeId = useId()
+  const email = useRef<HTMLInputElement>(null)
+  const SubmitIcon = registering ? UserRoundPlus : LogIn
+
+  function switchMode(next: boolean) {
+    setRegistering(next)
+    setNotice("")
+    setCode("")
+  }
+
+  return (
+    <Dialog onOpenChange={(open) => open && switchMode(false)}>
+      <DialogTrigger
+        className={
+          drawer ? "site-primary-button w-full" : "site-primary-button"
+        }
+      >
+        登录
+      </DialogTrigger>
+      <DialogBackdrop className="site-overlay site-account-overlay" />
+      <DialogContent
+        className="site-account-dialog"
+        initialFocus={() => email.current}
+      >
+        <DialogClose className="site-account-close" aria-label="关闭账号弹窗">
+          <X aria-hidden className="size-4" />
+        </DialogClose>
+        <header className="site-account-heading">
+          <p className="site-account-eyebrow">Hook Box ACCOUNT</p>
+          <DialogTitle>{registering ? "创建账号" : "欢迎回来"}</DialogTitle>
+          <DialogDescription>
+            {registering
+              ? "创建您的账户，开始使用 Hook Box。"
+              : "登录您的账户以继续"}
+          </DialogDescription>
+        </header>
+        <form
+          className="site-account-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            setNotice(registering ? "账号注册尚未开放。" : "账号登录尚未开放。")
+          }}
+        >
+          <div className="site-account-field">
+            <label htmlFor={emailId}>邮箱</label>
+            <div className="site-account-input">
+              <Mail aria-hidden className="size-[1.125rem] shrink-0" />
+              <input
+                ref={email}
+                id={emailId}
+                type="email"
+                autoComplete="email"
+                placeholder="请输入邮箱"
+              />
+            </div>
+          </div>
+          <AccountPassword
+            key={String(registering)}
+            registering={registering}
+          />
+          {registering ? (
+            <>
+              <AccountPassword confirm registering />
+              <div className="site-account-verification">
+                <div className="site-account-code-label">
+                  <label htmlFor={codeId}>验证码</label>
+                  <button
+                    type="button"
+                    className="site-account-link"
+                    onClick={() => setNotice("验证码发送尚未开放。")}
+                  >
+                    发送验证码
+                  </button>
+                </div>
+                <div className="site-account-code">
+                  <input
+                    id={codeId}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(event) =>
+                      setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                  />
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <span
+                      key={index}
+                      aria-hidden
+                      data-caret={index === code.length || undefined}
+                    >
+                      {code[index]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="site-account-link site-account-forgot"
+              onClick={() => setNotice("密码找回尚未开放。")}
+            >
+              忘记密码？
+            </button>
+          )}
+          <button
+            type="submit"
+            className="site-primary-button site-account-submit"
+          >
+            <SubmitIcon aria-hidden className="size-4" />
+            {registering ? "创建账号" : "登录"}
+          </button>
+        </form>
+        <p className="site-account-status" role="status">
+          {notice || "界面预览 · 账号服务尚未接入"}
+        </p>
+        <footer className="site-account-footer">
+          {registering ? "已有账号？" : "还没有账号？"}
+          <button
+            type="button"
+            className="site-account-link"
+            onClick={() => {
+              switchMode(!registering)
+              email.current?.focus()
+            }}
+          >
+            {registering ? "登录" : "注册"}
+          </button>
+        </footer>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function MobileNavigation({
   open,
   onOpenChange,
@@ -409,6 +588,7 @@ export function MobileNavigation({
           </div>
           {children}
           <div className="mt-auto flex flex-col gap-2 border-t border-sidebar-border pt-4">
+            <AccountDialog drawer />
             {actions}
           </div>
         </div>

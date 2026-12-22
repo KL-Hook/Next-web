@@ -37,7 +37,7 @@ Next-web 用 Next.js App Router 提供页面和 HTTP 接口。判断一次改动
 
 [看板组件](../../app/dashboard/_components/dashboard.tsx) 在请求阶段检查接入条件。两种链路使用不同的服务端入口：
 
-- 本地开发：桌面端调试进程提供 Unix 套接字，Web 服务通过 [socket.ts](../../lib/monitor/socket.ts) 读取，再由本地监控接口返回给同机浏览器。
+- 本地开发：桌面端提供 Windows 命名管道或 Unix 套接字，Web 服务通过 [socket.ts](../../lib/monitor/socket.ts) 读取，再由本地监控接口返回给同机浏览器。
 - 私有看板：已配对桌面端主动上报，服务端在 [remote.ts](../../lib/monitor/remote.ts) 校验请求，通过 [remote-store.ts](../../lib/monitor/remote-store.ts) 访问 SQLite。浏览器免登录订阅更新、生成配对码。网页移除远程设备需独立的 `QT_DASHBOARD_REVOKE_KEY`，桌面端可自行解绑。
 
 生产部署无需也不应暴露调试套接字。设备列表为空时，先按[监控接入](monitor.md)确认运行模式，再查[接口参考](api-reference.md)。

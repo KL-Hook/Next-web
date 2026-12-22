@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { SiteBrandText } from "@/components/layout/site-brand-text"
 import { GitHub_Icon, QTHook_Icon } from "@/components/icons"
 import {
+  AccountDialog,
   DrawerLink,
   MobileNavigation,
   SearchDialog,
@@ -131,6 +132,7 @@ export function SiteHeader() {
           <div className="site-desktop-slot" inert={compact}>
             <div data-measure-slot className="site-actions">
               <GithubLink />
+              <AccountDialog />
             </div>
           </div>
           {compact && (

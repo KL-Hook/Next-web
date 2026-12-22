@@ -1,4 +1,9 @@
 import { expect, test } from "bun:test"
+import { mkdtemp, rm } from "node:fs/promises"
+import { createServer } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { exchangeMonitorRequest } from "../lib/monitor/socket"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import AppUsagePanel from "../app/dashboard/_components/app-view"
@@ -7,6 +12,49 @@ import {
   DeviceContent,
   DeviceSwitcher,
 } from "../app/dashboard/_components/device-panel"
+
+test("本地监控管道处理分片、空帧和无效长度，Unix 保留 EOF 响应", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "qt-monitor-"))
+  const path =
+    process.platform === "win32"
+      ? String.raw`\\.\pipe\qt-monitor-test-${process.pid}`
+      : join(dir, "socket")
+  let reply
+  const server = createServer((socket) => {
+    socket.on("error", () => socket.destroy())
+    socket.once("data", () => reply(socket))
+  })
+  try {
+    await new Promise((resolve, reject) => {
+      server.once("error", reject)
+      server.listen(path, resolve)
+    })
+    const request = (framed = true) =>
+      exchangeMonitorRequest(
+        Buffer.alloc(16),
+        8,
+        new AbortController().signal,
+        path,
+        framed
+      )
+    reply = (socket) => {
+      socket.write(Buffer.from([2, 0]))
+      setTimeout(() => socket.write(Buffer.from([0, 0, 123, 125])), 10)
+    }
+    expect((await request()).toString()).toBe("{}")
+    reply = (socket) => socket.write(Buffer.alloc(4))
+    expect((await request()).length).toBe(0)
+    reply = (socket) => socket.write(Buffer.from([9, 0, 0, 0]))
+    await expect(request()).rejects.toThrow("监控响应长度无效")
+    reply = (socket) => socket.end(Buffer.from([2, 0, 0, 0, 123]))
+    await expect(request()).rejects.toThrow()
+    reply = (socket) => socket.end("{}")
+    expect((await request(false)).toString()).toBe("{}")
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 
 const localDevice = localEntry(
   undefined,

@@ -84,6 +84,192 @@
   color: var(--card-foreground);
 }
 
+.site-account-overlay {
+  background: #000b;
+  backdrop-filter: blur(9px);
+}
+
+.site-account-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 1.5rem), 32.5rem);
+  height: fit-content;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 24px 80px #0006;
+  font-size: 0.875rem;
+}
+
+.site-account-dialog :is(button, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.site-account-close,
+.site-account-reveal {
+  display: grid;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  border-radius: 0.5rem;
+}
+
+.site-account-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+}
+
+.site-account-close:hover,
+.site-account-reveal:hover {
+  background: var(--accent);
+}
+
+.site-account-eyebrow,
+.site-account-heading [data-slot="dialog-description"],
+.site-account-footer,
+.site-account-status {
+  color: var(--muted-foreground);
+}
+
+.site-account-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+}
+
+.site-account-heading h2 {
+  margin-block: 0.6rem 0.85rem;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.055em;
+}
+
+.site-account-form {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 1.75rem;
+}
+
+.site-account-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.site-account-input {
+  display: flex;
+  min-height: 3.375rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.9rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.site-account-input:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 45%, transparent);
+}
+
+.site-account-input input {
+  min-width: 0;
+  min-height: 3.25rem;
+  flex: 1;
+  color: var(--card-foreground);
+}
+
+.site-account-input input:focus-visible {
+  outline: none;
+}
+
+.site-account-input input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.site-account-link {
+  min-height: 2rem;
+  border-radius: 0.25rem;
+  color: var(--card-foreground);
+}
+
+.site-account-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.site-account-forgot {
+  justify-self: end;
+}
+
+.site-account-code-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.site-account-code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1vw, 0.5rem);
+  width: min(100%, 19rem);
+  margin: 0.75rem auto 0;
+}
+
+.site-account-code input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 0.75rem;
+  color: transparent;
+  caret-color: transparent;
+}
+
+.site-account-code span {
+  display: grid;
+  min-height: 3.25rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--muted);
+  font: 600 1.125rem var(--font-mono, monospace);
+  pointer-events: none;
+}
+
+.site-account-code:focus-within [data-caret] {
+  border-color: var(--ring);
+}
+
+.site-account-submit {
+  min-height: 3.15rem;
+  margin-top: 0.4rem;
+}
+
+.site-account-status {
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.site-account-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin-top: 0.75rem;
+  min-height: 2.5rem;
+}
+
 .site-search-dialog input:focus-visible {
   outline: none;
 }

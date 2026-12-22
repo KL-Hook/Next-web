@@ -71,10 +71,12 @@ dx bundle --locked --platform desktop --release --out-dir bundles --package-type
 
 ## 草稿验收与公开发布
 
-只有标签推送且整个矩阵成功时，`draft` 任务才获得 `contents: write`。它合并四组产物，要求恰有八个 `QT-Hook_*` 文件，生成 `SHA256SUMS`，验证远端标签并创建含自动发布说明的未公开草稿。没有草稿时先核对触发方式、版本检查及四个打包任务。
+只有标签推送且整个矩阵成功时，`draft` 任务才获得 `contents: write`。它合并四组产物，要求八个安装包名称正确且非空，生成 `SHA256SUMS` 和记录版本、文件名、大小与 SHA-256 的 `latest.json`。工作流对清单和八个安装包分别生成 Ed25519 `.sig` 文件，逐一验签后才创建未公开草稿。
+
+仓库变量 `QT_HOOK_UPDATE_PUBLIC_KEY` 为标准 Base64 编码的 32 字节公钥，构建时嵌入应用。对应私钥只配置在 Actions Secret `QT_HOOK_UPDATE_PRIVATE_KEY`，仅供草稿签名步骤使用。没有草稿时先核对触发方式、版本检查及四个打包任务。
 
 公开前由维护者完成以下检查：
 
-1. 核对标签、说明和八个文件。在同一目录下载全部文件和清单，用 `sha256sum -c SHA256SUMS` 核对内容。校验和不能代替代码签名；工作流未显式配置 Windows 签名或 macOS 公证。
+1. 核对标签、说明和八个安装包、更新清单及九个签名文件。在同一目录下载全部文件和清单，用 `sha256sum -c SHA256SUMS` 核对内容。校验和不能代替代码签名；工作流未显式配置 Windows 签名或 macOS 公证。
 2. 在对应架构和系统上验证安装或直接启动，确认图标和样式、下载和设置页切换、关闭与恢复、彻底退出。Windows 的 NSIS、MSI 和便携版均依赖系统 WebView2 Runtime，`webview_install_mode = "Skip"` 不负责安装运行时。
 3. 验收通过后再人工公开草稿。桌面端检查 `KL-Hook/QT-Hook` 的 GitHub Releases，按语义版本比较 `dioxus-v` 正式版本，忽略草稿、预发布、带预发布后缀的版本和旧式 `v*` 标签。上传测试包或创建草稿不会让用户收到正式更新提示。

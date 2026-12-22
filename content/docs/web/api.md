@@ -22,7 +22,7 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 
 三个接口都要求 `NODE_ENV=development`，`Host` 为 `localhost`、`127.0.0.1` 或 `[::1]`（可带端口），且 `Sec-Fetch-Site: same-origin`。任一条件不满足即返回 `404`。请从回环地址的开发站点发起同源请求，不要直接在地址栏打开接口。
 
-网站开发服务与 Unix 桌面端（调试版或正式版）需使用同一系统用户，桌面端开启本地直连。服务端读取 `~/.qt-hook-dev/monitor-window.sock`，空闲超时为 1.5 秒，快照上限 1 MiB，图标上限 24 KiB。
+网站开发服务与桌面端（调试版或正式版）需使用同一系统用户，桌面端开启本地直连。Windows 服务端读取命名管道 `\\.\pipe\qt-hook-dev-monitor-window-v1`，按 4 字节小端无符号长度读取响应体；Unix 服务端读取 `~/.qt-hook-dev/monitor-window.sock` 直到连接结束。两者的空闲超时为 1.5 秒，快照上限 1 MiB，图标上限 24 KiB。
 
 ### GET /api/monitor
 
