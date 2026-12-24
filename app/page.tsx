@@ -10,12 +10,12 @@ import { HomeCarousel } from "./_components/home-carousel"
 export default function Page() {
   return (
     <div className="site-page">
-      <section className="flex flex-col items-center justify-center gap-4 pb-10 text-center">
+      <section className="-mt-4 flex flex-col items-center justify-center gap-2 pb-6 text-center sm:-mt-10">
         <h1 className="sr-only">{siteName}</h1>
         <div
           style={{
             width: "100%",
-            height: "clamp(18rem, 42vw + 7rem, 30rem)",
+            height: "clamp(15rem, 24vw + 5.5rem, 20rem)",
             position: "relative",
           }}
         >
@@ -73,24 +73,24 @@ export default function Page() {
           startOnVisible
           className="min-h-[4rem] max-w-2xl text-lg text-muted-foreground sm:min-h-[1.75rem]"
         />
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/docs"
-            className="site-hero-button inline-flex min-h-11 items-center gap-2 border border-border bg-card px-4 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            阅读文档 <ArrowUpRight aria-hidden className="size-4" />
-          </Link>
-          <Link
-            href="https://github.com/KL-Hook/QT-Hook/releases/latest"
-            target="_blank"
-            rel="noreferrer"
-            className="site-primary-button site-hero-button min-h-11"
-          >
-            前往下载 <Download aria-hidden className="size-4" />
-          </Link>
-        </div>
       </section>
       <HomeCarousel />
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/docs"
+          className="site-hero-button inline-flex min-h-11 items-center gap-2 border border-border bg-card px-4 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          阅读文档 <ArrowUpRight aria-hidden className="size-4" />
+        </Link>
+        <Link
+          href="https://github.com/KL-Hook/QT-Hook/releases/latest"
+          target="_blank"
+          rel="noreferrer"
+          className="site-primary-button site-hero-button min-h-11"
+        >
+          前往下载 <Download aria-hidden className="size-4" />
+        </Link>
+      </div>
     </div>
   )
 }

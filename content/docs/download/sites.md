@@ -4,7 +4,7 @@ QT-Hook 不是只对少数网站写死逻辑的下载器。除 Bilibili、YouTub
 
 | 层级 | 处理对象 | 行为 |
 | --- | --- | --- |
-| 专项优化 | [Bilibili](/docs/download/bilibili) | 原生接口优先获取列表与清晰度，失败时回退 yt-dlp |
+| 专项优化 | [Bilibili](/docs/download/bilibili) | 原生接口优先获取列表与清晰度，仅返回 480P 时回退 yt-dlp 复核，失败时整体回退 yt-dlp |
 | 站点增强 | [YouTube](/docs/download/youtube)、[X](/docs/download/x) | 启用签名、流合并等专用参数与封面回退 |
 | 通用解析 | 其他 yt-dlp 支持的网站 | 按单条链接交给 yt-dlp，解析出哪些档位就展示哪些 |
 | 通用列表 | 其他网站的播放列表或多视频页面 | 通过 yt-dlp 的列表接口读取，弹出选集窗口 |
