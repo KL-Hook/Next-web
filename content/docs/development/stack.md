@@ -151,7 +151,7 @@ GitHub Actions（持续集成与发布）由 `.github/workflows/rust.yml` 和 `r
 
 **本机直连**需要桌面端（调试版或正式版）和本机 Next-web 开发服务。Windows 使用命名管道，Linux 和 macOS 使用 Unix Domain Socket（本地域套接字），网站 `lib/monitor/socket.ts` 通过 Node.js 内置 `node:net` 连接。浏览器用 EventSource（事件流客户端）订阅 `/api/monitor/stream` 的 SSE（服务端发送事件），无需直接访问系统套接字。跨设备或生产站点请用上传共享。
 
-**远程看板**默认关闭。站点配置 `QT_DASHBOARD_SECRET` 和指向持久化数据库的绝对路径 `QT_DASHBOARD_DB` 后，浏览器无需登录即可查看设备和生成配对码，网页移除远程设备另需 `QT_DASHBOARD_REVOKE_KEY`，桌面端配对后通过 HTTPS 上传 JSON。`app/api/dashboard/` 处理接口，`lib/monitor/remote-store.ts` 按运行时选用 `node:sqlite` 或 `bun:sqlite`。SQLite 是嵌入式数据库，版本随运行时，不是独立 npm 包或额外数据库服务。远程流用 Fetch 读取响应，应用使用统计还需单独开启。详见[仪表盘](/docs/monitor/dashboard)。
+**远程看板**默认关闭。站点配置 `QT_DASHBOARD_SECRET` 和指向持久化数据库的绝对路径 `QT_DASHBOARD_DB` 后，浏览器无需登录即可查看设备和生成配对码，桌面端配对后通过 HTTPS 上传 JSON。`app/api/dashboard/` 处理接口，`lib/monitor/remote-store.ts` 按运行时选用 `node:sqlite` 或 `bun:sqlite`。SQLite 是嵌入式数据库，版本随运行时，不是独立 npm 包或额外数据库服务。远程流用 Fetch 读取响应，应用使用统计还需单独开启。详见[仪表盘](/docs/monitor/dashboard)。
 
 **GitHub 集成**有不同用途。网站 `lib/github/contributions.ts` 通过 GraphQL 查询贡献日历，`GITHUB_TOKEN` 只留在服务端；在线数据不可用时可回退到本地快照。桌面 `core/src/updates.rs` 通过 REST 发布接口读取 `KL-Hook/QT-Hook` 的版本，下载工具另查各自的发布仓库。在线数据没有随项目锁定的固定版本。
 

@@ -82,7 +82,7 @@ export default function Page() {
 
 ## 维护关于页贡献日历
 
-站名是 `QT-Hook`，默认 GitHub 用户是 `KL-Hook`。修改贡献来源时只需在服务端配置 `GITHUB_USERNAME`。在线查询使用 `GITHUB_TOKEN` 或 `GITHUB_TOKENS`，多个令牌以空白、逗号或分号分隔。只在本地 `.env.local` 或部署环境中配置，不提交文件、不向浏览器传递令牌。
+站名是 `QT-Hook`，关于页展示 `KL-Hook` 的 GitHub 贡献。在线查询使用 `GITHUB_TOKEN` 或 `GITHUB_TOKENS`，多个令牌以空白、逗号或分号分隔。只在本地 `.env.local` 或部署环境中配置，不提交文件、不向浏览器传递令牌。
 
 无法访问 GitHub 时，可提供已核实的 `data/github-contributions.json`：`total` 是贡献总数，`days` 是非空数组，每项包含 `date`（`YYYY-MM-DD`）、`count`（非负整数）、`level`（整数 0–4）。按日期从早到晚逐日排列，零贡献日和闰日都不能跳过。可选 `updatedAt` 用于显示快照日期。
 

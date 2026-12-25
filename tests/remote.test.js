@@ -20,15 +20,7 @@ if (!process.versions.bun) {
   })
 }
 const routes = {}
-for (const name of [
-  "code",
-  "pair",
-  "report",
-  "icon",
-  "revoke",
-  "unpair",
-  "stream",
-]) {
+for (const name of ["code", "pair", "report", "icon", "unpair", "stream"]) {
   const route = await import(`../app/api/dashboard/${name}/route.ts`)
   routes[name] = route.POST ?? route.GET
 }
@@ -98,7 +90,6 @@ test("远程看板：配置、配对、上报、时间窗和撤销", async () =>
   const env = process.env
   const old = {
     QT_DASHBOARD_SECRET: env.QT_DASHBOARD_SECRET,
-    QT_DASHBOARD_REVOKE_KEY: env.QT_DASHBOARD_REVOKE_KEY,
     QT_DASHBOARD_DB: env.QT_DASHBOARD_DB,
   }
   const call = (
@@ -404,24 +395,8 @@ test("远程看板：配置、配对、上报、时间窗和撤销", async () =>
     assert.equal((await call("pair", retry)).status, 200)
     assert.equal((await call("pair", retry)).status, 401)
     assert.equal((await call("report", report, auth)).status, 401)
-    const key = "test-only-revoke-1234567890"
-    const removal = { id: ids[1], key }
-    delete env.QT_DASHBOARD_REVOKE_KEY
-    assert.equal((await call("revoke", removal)).status, 403)
-    for (const invalid of [secret, "short", "x".repeat(32)]) {
-      env.QT_DASHBOARD_REVOKE_KEY = invalid
-      assert.equal(
-        (await call("revoke", { ...removal, key: invalid })).status,
-        403
-      )
-    }
-    env.QT_DASHBOARD_REVOKE_KEY = key
-    assert.equal((await call("revoke", { id: ids[1] })).status, 403)
-    assert.equal(
-      (await call("revoke", { ...removal, key: secret })).status,
-      403
-    )
-    assert.equal((await call("revoke", removal)).status, 200)
+    assert.equal((await call("unpair", { id: ids[1] })).status, 401)
+    assert.equal((await call("unpair", { id: ids[1] }, second)).status, 200)
     assert.equal((await get(id)).status, 404)
     assert.equal((await get(ids[1])).status, 404)
     assert.deepEqual(await snapshot(ids[1]), [])

@@ -151,24 +151,18 @@ export default function DevicePanel({
     }
   }, [remote, remoteId])
 
-  async function action(path: "code" | "revoke", body: object = {}) {
-    if (path === "revoke" && (!remoteId || !remote)) return
+  async function generateCode() {
     setBusy(true)
     setError("")
     setCode("")
     try {
-      const response = await fetch(`/api/dashboard/${path}`, {
+      const response = await fetch("/api/dashboard/code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: "{}",
       })
-      if (path === "revoke" && response.status === 403) {
-        setError("移除密钥不正确或站点未开放网页移除。也可在桌面端解除配对。")
-        return
-      }
       if (!response.ok) throw new Error()
-      if (path === "code") setCode((await response.json()).code)
-      if (path === "revoke") router.replace("/dashboard")
+      setCode((await response.json()).code)
     } catch {
       setError("操作失败，请重试。")
     } finally {
@@ -290,7 +284,7 @@ export default function DevicePanel({
                           <Button
                             size="sm"
                             disabled={busy}
-                            onClick={() => action("code")}
+                            onClick={generateCode}
                           >
                             生成一次性配对码
                           </Button>
@@ -321,8 +315,6 @@ export default function DevicePanel({
         now={now}
         disconnected={disconnected}
         ready={!remote || session === "ready"}
-        busy={busy}
-        revoke={(id, key) => action("revoke", { id, key })}
       />
     </>
   )
@@ -405,8 +397,6 @@ export function DeviceContent({
   now,
   disconnected,
   ready,
-  busy,
-  revoke,
 }: {
   local: boolean
   localDevice?: Entry
@@ -415,8 +405,6 @@ export function DeviceContent({
   now: number
   disconnected: boolean
   ready: boolean
-  busy: boolean
-  revoke: (id: string, key: string) => void
 }) {
   const entries = deviceList(localDevice, devices)
   const selected = entries.find((d) => d.id === deviceId)
@@ -446,46 +434,10 @@ export function DeviceContent({
                 selected.id !== "local" && disconnected
               )}
             />
-            {selected.id === "local" ? (
+            {selected.id === "local" && (
               <p className="text-sm text-muted-foreground">
-                本机直连无需配对，不可撤销。
+                本机直连无需配对。
               </p>
-            ) : (
-              <details key={selected.id} className="text-sm">
-                <summary className="cursor-pointer text-destructive">
-                  移除设备
-                </summary>
-                <form
-                  className="mt-3 space-y-3"
-                  method="post"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    const form = event.currentTarget
-                    const key = new FormData(form).get("key")
-                    if (typeof key !== "string" || !key || busy) return
-                    form.reset()
-                    revoke(selected.id, key)
-                  }}
-                >
-                  <p>
-                    将删除「{deviceName(selected)}
-                    」及其采样记录。再次接入需要重新配对。
-                  </p>
-                  <input
-                    name="key"
-                    type="password"
-                    autoComplete="off"
-                    required
-                    maxLength={512}
-                    aria-label="设备移除密钥"
-                    placeholder="输入设备移除密钥"
-                    className="mr-2 h-9 max-w-full border px-3"
-                  />
-                  <Button type="submit" variant="destructive" disabled={busy}>
-                    确认移除
-                  </Button>
-                </form>
-              </details>
             )}
           </>
         ) : (

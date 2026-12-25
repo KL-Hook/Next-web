@@ -62,11 +62,13 @@ export function exchangeMonitorRequest(
 
 export async function readMonitorSnapshot(
   windowMs: number,
-  after: number,
+  after: number | string,
   signal: AbortSignal
 ) {
   const query = Buffer.alloc(16)
   query.writeBigUInt64LE(BigInt(windowMs))
+  // 桌面端返回字符串游标时，才在请求窗口的最高位标记序号模式。
+  if (typeof after === "string") query[7] |= 0x80
   query.writeBigUInt64LE(BigInt(after), 8)
   const data = await exchangeMonitorRequest(query, 1024 * 1024, signal)
   if (!data.length) throw new Error("未收到监控快照")

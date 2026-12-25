@@ -135,10 +135,9 @@ function open(path: string) {
         return 200
       })
     },
-    remove(id: string, hash: string | null) {
-      return sql(
-        "DELETE FROM devices WHERE id=? AND (? IS NULL OR hash=?)"
-      ).run(id, hash, hash).changes
+    remove(id: string, hash: string) {
+      return sql("DELETE FROM devices WHERE id=? AND hash=?").run(id, hash)
+        .changes
     },
     report(
       id: string,

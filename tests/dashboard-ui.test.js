@@ -88,14 +88,13 @@ test("本机与远程同显，远程断线不影响本机", () => {
   ])
     expect(html).toContain(text)
 })
-test("本机详情不可撤销，远程详情保留移除入口", () => {
+test("本机直连无需配对，远程详情不提供网页移除入口", () => {
   const html = content({ deviceId: "local" })
   expect(html).not.toContain("移除设备")
-  expect(html).toContain("不可撤销")
+  expect(html).toContain("本机直连无需配对")
   const remote = content({ deviceId: "remote-a" })
-  expect(remote).toContain("移除设备")
-  expect(remote).toContain('type="password"')
-  expect(remote).toContain("设备移除密钥")
+  expect(remote).not.toContain("移除设备")
+  expect(remote).not.toContain('type="password"')
 })
 test("添加设备说明区分开发版直连和远程配对", () => {
   const guide = (kind) =>

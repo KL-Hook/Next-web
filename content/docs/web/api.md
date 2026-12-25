@@ -49,7 +49,7 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 
 ### GET /api/monitor/stream
 
-只需传可选的 `minutes`，取值同快照，但默认 **5 分钟**。非法值返回 `400`。成功返回 `200 text/event-stream`。服务端从游标 `0` 开始，首次读取后每 500 毫秒尝试一次，前一次未完成则跳过。游标由服务端维护，不必传 `after`。
+只需传可选的 `minutes`，取值同快照，但默认 **5 分钟**。非法值返回 `400`。成功返回 `200 text/event-stream`。服务端从全量快照开始，之后每 500 毫秒尝试读取一次，前一次未完成则跳过。新版桌面端按采样序号续传，旧版按时间戳续传；游标由服务端维护，浏览器不必传 `after`，也不应把样本的 `time` 当作唯一标识。
 
 用 `EventSource.addEventListener` 监听下列事件，按 JSON 解析 `event.data`。流建立后，读取失败通过事件表示，不会改发 HTTP `503`。
 
@@ -72,7 +72,6 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 - 远程请求必须用 HTTPS。只有 URL 和 `Host` 都是回环地址时才允许 HTTP。若带 `Origin`，必须同源；若带 `Sec-Fetch-Site`，只接受 `same-origin` 或 `none`。
 - 需要正文时发送 `Content-Type: application/json` 和 UTF-8 JSON 对象，整个请求体最多 65,536 字节。表中的 `{ 字段 }` 表示对象结构，`?` 表示可省略，不是字段名的一部分。
 - **设备**使用 `Authorization: Bearer <token>`，正文 `id` 必须与令牌对应。设备 ID 是小写 UUID v4，令牌为 43 个 Base64URL 字符。不要把配对码或令牌放进 URL、日志或前端代码。
-- 网页移除远程设备需独立的 `QT_DASHBOARD_REVOKE_KEY`：原值不超过 512 个字符，去掉首尾空白后至少 24 个字符、至少 10 种不同字符，且不能与 `QT_DASHBOARD_SECRET` 相同。未配置或配置无效时禁用网页移除，不影响桌面端凭设备令牌自行解绑。
 
 ## 配对和设备管理
 
@@ -84,9 +83,8 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 | `POST /api/dashboard/pair` | 持有配对码的桌面端 | `{ code, device }` | `{ id, token }`，令牌仅在此时返回，交由设备安全保存 |
 | `POST /api/dashboard/report` | 设备 | `{ id, intervalSeconds, sample, device?, apps? }` | 缺图时另含 `missingIcons` 摘要数组 |
 | `POST /api/dashboard/unpair` | 设备 | `{ id }` | 解除本设备配对 |
-| `POST /api/dashboard/revoke` | 独立移除密钥 | `{ id, key }` | 移除指定设备；密钥校验通过后设备不存在返回 `404` |
 
-最多配对 6 台设备。满额返回 `409`，不消耗有效配对码；移除旧设备后可在原码有效期内重试。解绑和撤销都会删除该设备的样本和图标。服务端最多保留 6 个配对码，继续签发可能使旧配对码提前失效。
+最多配对 6 台设备。满额返回 `409`，不消耗有效配对码；旧设备解绑后可在原码有效期内重试。解绑会删除该设备的样本和图标。服务端最多保留 6 个配对码，继续签发可能使旧配对码提前失效。
 
 ## 配对和上报字段
 
@@ -184,8 +182,8 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 | --- | --- |
 | `400` | 正文不是有效 UTF-8 JSON 对象、字段或查询参数不合法、图标校验失败 |
 | `401` | 配对码或设备令牌无效，或令牌与设备不匹配 |
-| `403` | 协议或请求来源不符合要求；网页移除被禁用、未提交密钥或密钥错误时也统一返回 `403` |
-| `404` | 看板未配置或配置无效、撤销目标不存在、图标缺失或未被引用 |
+| `403` | 协议或请求来源不符合要求 |
+| `404` | 看板未配置或配置无效、图标缺失或未被引用 |
 | `409` | 已达 6 台设备上限 |
 | `413` / `415` | 请求体或图标编码超限 / 正文类型不是 JSON |
 | `429` | 操作次数或并发流超限 |
@@ -196,7 +194,7 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 | 操作 | 每 60 秒上限 |
 | --- | --- |
 | `code`、`pair` | 各 30 次 |
-| `unpair`、`revoke`、`stream` | 各 60 次 |
+| `unpair`、`stream` | 各 60 次 |
 | `POST icon` | 600 次 |
 | `report` | 900 次 |
 | `GET icon` | 1,200 次 |

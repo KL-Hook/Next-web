@@ -1,10 +1,4 @@
-import {
-  createHash,
-  createHmac,
-  randomBytes,
-  randomUUID,
-  timingSafeEqual,
-} from "node:crypto"
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto"
 import { isAbsolute } from "node:path"
 import { remoteStore } from "@/lib/monitor/remote-store"
 
@@ -196,7 +190,6 @@ const limits = {
   icon: 1200,
   unpair: 60,
   code: 30,
-  revoke: 60,
   stream: 60,
 }
 type Action = keyof typeof limits
@@ -361,20 +354,6 @@ export function dashboard(action: Action) {
         return status === 200 ? ok({ id, token: credential }) : fail(status)
       }
       if (!uuid(data.id)) return fail(400)
-      if (action === "revoke") {
-        const key = process.env.QT_DASHBOARD_REVOKE_KEY
-        if (
-          !validSecret(key) ||
-          key.trim() === secret.trim() ||
-          typeof data.key !== "string" ||
-          !timingSafeEqual(
-            Buffer.from(digest(data.key)),
-            Buffer.from(digest(key))
-          )
-        )
-          return fail(403)
-        return db.remove(data.id, null) ? ok() : fail(404)
-      }
       if (!token) return fail(401)
       if (action === "unpair")
         return db.remove(data.id, hash(token)) ? ok() : fail(401)

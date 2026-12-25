@@ -8,8 +8,7 @@ import { validateCalendar } from "@/lib/github/data"
 import type { ContributionCalendar, ContributionDay } from "@/lib/github/types"
 import { defaultGithubUsername } from "@/lib/site/navigation"
 
-export const githubUsername =
-  process.env.GITHUB_USERNAME?.trim() || defaultGithubUsername
+export const githubUsername = defaultGithubUsername
 const levels = new Map<string, ContributionDay["level"]>([
   ["NONE", 0],
   ["FIRST_QUARTILE", 1],

@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const stream = new ReadableStream({
     async start(controller) {
-      let cursor = 0
+      let cursor: number | string = 0
       let closed = false
       let busy = false
       const handle: { timer?: ReturnType<typeof setInterval> } = {}
@@ -51,10 +51,10 @@ export async function GET(request: Request) {
 
       try {
         const snapshot = JSON.parse(
-          await readMonitorSnapshot(windowMs, 0, request.signal)
+          await readMonitorSnapshot(windowMs, cursor, request.signal)
         )
         if (closed) return
-        cursor = snapshot.samples.at(-1)?.time ?? 0
+        cursor = snapshot.cursor ?? snapshot.samples.at(-1)?.time ?? 0
         send("snapshot", snapshot)
       } catch {
         send("snapshot", { running: false, reset: true, samples: [] })
@@ -69,11 +69,13 @@ export async function GET(request: Request) {
             await readMonitorSnapshot(windowMs, cursor, request.signal)
           )
           if (closed) return
+          cursor =
+            snapshot.cursor ??
+            snapshot.samples.at(-1)?.time ??
+            (snapshot.reset ? 0 : cursor)
           if (snapshot.reset) {
-            cursor = snapshot.samples.at(-1)?.time ?? 0
             send("snapshot", snapshot)
           } else if (snapshot.samples.length) {
-            cursor = snapshot.samples.at(-1).time
             send("samples", {
               running: snapshot.running,
               intervalMs: snapshot.intervalMs,

@@ -69,7 +69,7 @@
 
 [博客搜索接口](../../app/api/blog-search/route.ts) 返回 `href`、作为 `label` 的标题及由分类和标签拼成的 `keywords`，不含全文。响应 `Cache-Control: no-store`，首页 HTML 不嵌入文章索引。客户端打开弹窗才检查有效期，成功后 60 秒内复用；过期后重新打开才刷新。排查旧结果先比较接口和列表，再查弹窗，不能用弹窗结果判断服务端是否重新扫描。
 
-[贡献读取器](../../lib/github/contributions.ts) 在服务端从 `GITHUB_USERNAME` 取账户，默认 `KL-Hook`。按 `GITHUB_TOKEN`、`GITHUB_TOKENS` 顺序拆分空白、逗号和分号，去重后最多依次尝试三个令牌。整轮共享 5 秒超时，GraphQL 请求设置 `next.revalidate: 3600`。将 `contributionCalendar.weeks` 展平，`NONE` 到 `FOURTH_QUARTILE` 映射为 0–4。
+[贡献读取器](../../lib/github/contributions.ts) 在服务端查询 `KL-Hook` 的贡献。按 `GITHUB_TOKEN`、`GITHUB_TOKENS` 顺序拆分空白、逗号和分号，去重后最多依次尝试三个令牌。整轮共享 5 秒超时，GraphQL 请求设置 `next.revalidate: 3600`。将 `contributionCalendar.weeks` 展平，`NONE` 到 `FOURTH_QUARTILE` 映射为 0–4。
 
 在线结果不合格或不可用时读取 `data/github-contributions.json`。两种来源共用 [validateCalendar](../../lib/github/data.ts)：`total` 和 `count` 是非负安全整数，`days` 非空，日期合法且逐日连续，`level` 为 0–4 的整数。快照的 `updatedAt` 只取前十位，非法则忽略该字段，不丢弃有效日历。两种来源都失败时返回 `null`，[关于页](../../app/about/page.tsx) 显示空状态，不补造统计。
 

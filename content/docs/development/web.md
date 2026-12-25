@@ -24,10 +24,8 @@ curl -fsS http://localhost:3000/api/blog-search
 
 | 变量                            | 作用                             | 不配置时                   |
 | ------------------------------- | -------------------------------- | -------------------------- |
-| `GITHUB_USERNAME`               | 关于页贡献数据的用户名           | 默认 `KL-Hook`             |
 | `GITHUB_TOKEN`、`GITHUB_TOKENS` | 服务端获取 GitHub 数据的凭据来源 | 可用数据受限，检查快照提示 |
 | `QT_DASHBOARD_SECRET`           | 私有看板服务端哈希密钥           | 不提供完整的私有看板服务   |
-| `QT_DASHBOARD_REVOKE_KEY`       | 独立的网页移除密钥               | 禁用网页移除远程设备       |
 | `QT_DASHBOARD_DB`               | SQLite 数据库文件的绝对路径      | 不能持久化远程设备         |
 
 以下为 Linux 示例，先准备站点进程有写权限的私有目录。第二行是注释，必须换成自己生成的值并去掉行首 `#` 才生效。
@@ -35,10 +33,9 @@ curl -fsS http://localhost:3000/api/blog-search
 ```dotenv
 QT_DASHBOARD_DB=/var/lib/qt-hook/dashboard.sqlite
 # QT_DASHBOARD_SECRET=在本机生成后填入
-# QT_DASHBOARD_REVOKE_KEY=需要网页移除时另行生成
 ```
 
-可在本机运行 `openssl rand -hex 32` 生成随机值，妥善保存。服务端要求去掉首尾空白后至少 24 个字符、至少 10 种不同字符，原值最长 512 个字符。`QT_DASHBOARD_SECRET` 只用于服务端哈希。`QT_DASHBOARD_REVOKE_KEY` 须满足相同要求，且去掉首尾空白后与前者不同。未配置或无效时仅禁用网页移除；查看和生成配对码仍免登录，桌面端可自行解绑。远程连接使用 HTTPS，数据库放在持久卷中，不能放入 `public/`。
+可在本机运行 `openssl rand -hex 32` 生成随机值，妥善保存。服务端要求去掉首尾空白后至少 24 个字符、至少 10 种不同字符，原值最长 512 个字符。`QT_DASHBOARD_SECRET` 只用于服务端哈希。查看和生成配对码无需登录，桌面端可自行解绑。远程连接使用 HTTPS，数据库放在持久卷中，不能放入 `public/`。
 
 ## 联调路径
 
