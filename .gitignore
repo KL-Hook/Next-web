@@ -34,6 +34,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Syncthing local markers and temporary files
+.stfolder/
+.syncthing.*.tmp
+
 # env files (can opt-in for committing if needed)
 .env*
 
