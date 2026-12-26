@@ -116,6 +116,9 @@ export function SiteHeader() {
                   <Link
                     key={href}
                     href={href}
+                    prefetch={
+                      href === "/blog" || href === "/docs" ? true : undefined
+                    }
                     aria-current={current(href)}
                     className="site-nav-link"
                   >

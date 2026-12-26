@@ -611,6 +611,7 @@ export function DrawerLink({
   return (
     <Link
       href={href}
+      prefetch={href === "/blog" || href === "/docs" ? true : undefined}
       aria-current={current}
       onNavigate={onNavigate}
       className="site-drawer-link"
