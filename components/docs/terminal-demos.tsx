@@ -106,7 +106,7 @@ const demos: Record<DemoName, DemoConfig> = {
   "rust-check": {
     title: "QT-Hook — Rust checks",
     directory: "~/桌面/hook/QT-Hook",
-    caption: "依次运行桌面工作空间的格式、编译、测试和 Clippy 检查",
+    caption: "检查格式、构建 Leptos 界面，再检查并测试原生工作空间",
     height: 310,
     script: [
       { type: "command", text: "cargo fmt --all -- --check" },
@@ -116,19 +116,16 @@ const demos: Record<DemoName, DemoConfig> = {
         duration: 900,
         done: "Rustfmt clean",
       },
-      { type: "command", text: "cargo check --workspace --locked" },
       {
-        type: "spinner",
-        text: "Compiling workspace",
-        duration: 1500,
-        done: "Workspace checked",
+        type: "command",
+        text: "cargo clippy --locked -p qt-hook-ui --target wasm32-unknown-unknown -- -D warnings",
       },
-      { type: "command", text: "cargo test --workspace --locked" },
+      { type: "command", text: "trunk build --release --locked" },
       {
         type: "spinner",
-        text: "Running tests",
+        text: "Building Leptos UI",
         duration: 1500,
-        done: "All workspace tests passed",
+        done: "Frontend built",
       },
       {
         type: "command",
@@ -139,6 +136,13 @@ const demos: Record<DemoName, DemoConfig> = {
         text: "Running Clippy",
         duration: 1400,
         done: "No warnings found",
+      },
+      { type: "command", text: "cargo test --workspace --locked" },
+      {
+        type: "spinner",
+        text: "Running tests",
+        duration: 1500,
+        done: "All workspace tests passed",
       },
     ],
   },

@@ -1,8 +1,8 @@
-QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文档、博客和仪表盘；`QT-Hook` 用 Rust 和 Dioxus Desktop 提供下载、监控和设置窗口。只阅读文档不需要桌面端，只运行桌面端也不需要启动网站。两端在监控功能上交换数据，不共享界面运行时。
+QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文档、博客和仪表盘；`QT-Hook` 用 Rust、Tauri 2 和 Leptos 提供下载、监控和设置窗口。只阅读文档不需要桌面端，只运行桌面端也不需要启动网站。两端在监控功能上交换数据，不共享界面运行时。
 
 ## 怎样读版本和使用范围
 
-- **锁定版本**：网站按 `package.json` 和 `bun.lock` 核对，桌面端按根 `Cargo.toml`、七份 `packages/*/Cargo.toml` 和 `Cargo.lock` 核对。下表列直接依赖，不展开整棵传递依赖树。版本是当前仓库快照，不是上游最新版本。
+- **锁定版本**：网站按 `package.json` 和 `bun.lock` 核对，桌面端按根 `Cargo.toml`、`src-tauri/Cargo.toml`、各业务包清单 和 `Cargo.lock` 核对。下表列网站直接依赖，不展开整棵传递依赖树。版本是当前仓库快照，不是上游最新版本。
 - **声明范围**：网站的 `^` 表示兼容范围，不带 `^` 的数字是精确声明。Cargo 中 `1`、`0.18` 甚至 `0.7.10` 默认都是兼容要求；精确解析结果看锁文件。工作空间集中声明不等于每个成员都引入。
 - **系统与可选**：编译器、系统库、命令行程序和在线接口分别看工具链配置、系统安装和运行时探测。按功能启用不代表依赖声明有 `optional` 标记；开发依赖也可能是构建所必需的。
 - **使用证据**：下文的适配理由来自调用方式、接口和平台约束。类型导入、CSS 导入、编译插件与运行时代码分开看；只在示例、注释或锁文件中出现，不算业务直接使用。
@@ -69,71 +69,20 @@ QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文�
 
 ## 桌面端：工作空间与界面
 
-`QT-Hook/Cargo.toml` 使用 Cargo Workspace（工作空间）和依赖解析器 `resolver = "3"`。七个本地包均为 `0.1.0`，通过路径关联。下表的成员简称也用于后面的依赖表，源码路径以 `packages/<成员>/src/` 为起点。
+`QT-Hook` 使用 Rust 2024 和 Cargo resolver 3。界面与原生进程各自编译，检查时需要同时覆盖 WebAssembly 和系统目标。
 
-| 成员与包名 | 职责及直接依赖的本地包 |
-| --- | --- |
-| `desktop` 桌面入口 | `main.rs` 生成 `qt-hook` 可执行程序，组装窗口、路由、页面和后台服务，直接依赖其余六包。 |
-| `ui` 通用组件 | `lib.rs` 提供开关、模态框等复用能力；只依赖 Dioxus，不反向依赖入口。 |
-| `core` / `qt-hook-core` 基础服务 | `proxy.rs`、`updates.rs` 处理代理配置与版本检查，供入口和下载模块复用。 |
-| `download` / `qt-hook-download` 下载服务 | 依赖 `core`，把站点解析、任务执行、工具管理和历史记录与窗口分离。 |
-| `monitor` / `qt-hook-monitor` 资源采样 | `lib.rs` 从系统读取指标，采样不要求打开图表页面。 |
-| `usage` / `qt-hook-usage` 应用使用统计 | `detect.rs`、`store.rs` 等分开处理应用识别和统计存储，平台差异不进入页面。 |
-| `dashboard` / `qt-hook-dashboard` 看板客户端 | 依赖 `monitor` 和 `usage`，由 `payload.rs` 组装上传数据，不需要桌面组件参与序列化。 |
-
-### 窗口、文件与平台适配
-
-以下 Rust 外部包版本均按「根清单要求 → `Cargo.lock` 锁定」列出。成员的附加功能开关（features）和目标平台条件来自各自清单。
-
-| 技术与包名 | 声明 → 锁定 | 成员、作用与适配理由 |
+| 位置 | 技术 | 职责 |
 | --- | --- | --- |
-| Dioxus 声明式界面 `dioxus` | 0.7.10 → 0.7.10 | `desktop` 启用 `router`，默认特性 `desktop` 转发到 `dioxus/desktop`；`ui` 复用组件模型。RSX 界面语法和 Signal 响应式状态让页面只订阅需要的变化。 |
-| 系统目录 `dirs` | 6 → 6.0.0 | `desktop` 定位自启动和看板配置目录，避免写死用户主目录。 |
-| 原生文件对话框 `rfd` | 0.17.2 → 0.17.2 | `desktop/download_options.rs` 让用户通过系统选择器指定下载位置。 |
-| 默认浏览器 `webbrowser` | 1 → 1.2.8 | `desktop/updates.rs` 将发布页交给外部浏览器，检查更新与安装操作分开。 |
-| 图像编解码 `image` | 0.25 → 0.25.10 | 关闭默认特性，`desktop` 解码 PNG 窗口图标，`usage` 再启用 WebP 处理看板图标；按需引入格式。 |
-| GIO 系统接口 `gio` | 0.18 → 0.18.4 | 仅 Linux `desktop`，`lifecycle.rs`、`runtime.rs` 接入 D-Bus 会话总线和系统设置，适配桌面环境。 |
-| GLib 基础库绑定 `glib` | 0.18 → 0.18.5 | 仅 Linux `desktop`，`main.rs` 为托盘库设置日志处理器，保留其他系统消息。 |
-| WebKitGTK 网页视图绑定 `webkit2gtk` | 2.0.1 → 2.0.1 | 仅 Linux `desktop`，启用 `v2_16` 并在 `main.rs` 设置硬件加速策略；特性名不是系统库版本。 |
-| GDK Pixbuf 图像绑定 `gdk-pixbuf` | 0.18 → 0.18.5 | 仅 Linux `usage`，`detect.rs` 读取桌面图标，便于向统一统计界面提供图像。 |
-
-### 网络、任务和系统采样
-
-| 技术与包名 | 声明 → 锁定 | 成员、作用与适配理由 |
-| --- | --- | --- |
-| Tokio 异步运行时 `tokio` | 1 → 1.54.2 | 公共特性 `time`；`desktop` 加文件、宏、进程、网络和 I/O，`download` 加文件、进程、I/O、同步和运行时，`dashboard` 加运行时。定时上报和进程等待不必阻塞界面。 |
-| 异步流工具 `futures-util` | 0.3 → 0.3.34 | `desktop`、`download` 用流扩展组合异步事件和列表任务，适配逐项到达的结果。 |
-| HTTP 客户端 `reqwest` | 0.12 → 0.12.28 | `core`、`download`、`dashboard` 共用关闭默认特性并启用 `rustls-tls` 的配置；后两者增加 `json`，适配结构化请求与响应。Rustls 是此处的 TLS 后端，不另算直接包。 |
-| 网址解析 `url` | 2 → 2.5.9 | `core`、`download` 解析代理、更新和媒体地址，按协议、主机等字段判断而非仅比较字符串。 |
-| 语义化版本 `semver` | 1 → 1.0.28 | `core/updates.rs` 比较 GitHub 发布版本，避免按文本排序误判多位版本号。 |
-| 系统信息 `sysinfo` | 0.40.5 → 0.40.5 | 关闭默认特性，基础启用 `system`；`monitor` 增加 `disk`、`network`，`dashboard` 增加 `disk`，`usage` 仅 Linux 引入。采样、设备信息和进程识别可各取所需。 |
-
-### 数据、错误和日志
-
-| 技术与包名 | 声明 → 锁定 | 成员、作用与适配理由 |
-| --- | --- | --- |
-| Serde 序列化 `serde` | 1 → 1.0.230 | `core`、`desktop`、`download`、`usage`、`dashboard` 启用 `derive`，从 Rust 结构体生成读写实现，减少手工字段映射。 |
-| JSON 编解码 `serde_json` | 1 → 1.0.157 | 同上五包，处理配置、下载历史、使用记录、外部响应和看板载荷，便于与网站交换数据。 |
-| Chrono 日期时间 `chrono` | 0.4 → 0.4.46 | `desktop`、`usage`、`dashboard` 处理展示时间、按日统计和上报日期，区分日历日期与持续时间。 |
-| Base64 二进制文本编码 `base64` | 0.22 → 0.22.1 | `download`、`usage`、`dashboard` 传递缩略图或图标；`desktop` 仅 Windows 用于内嵌资源，便携版不依赖旁置资源目录。编码不等于加密。 |
-| SHA-2 摘要 `sha2` | 0.10 → 0.10.9 | `download/managed.rs` 校验工具文件，`usage/web_icon.rs` 生成图标摘要，方便按内容识别资源。 |
-| 临时文件 `tempfile` | 3 → 3.27.0 | `core`、`desktop`、`download`、`usage` 用于临时目录、配置暂存或测试隔离；先写临时文件再持久化可减少半写入状态。 |
-| 结构化错误 `thiserror` | 2 → 2.0.21 | `core` 定义更新和代理错误，调用方可按错误类型处理。 |
-| 错误上下文 `anyhow` | 1 → 1.0.105 | `desktop`、`usage` 汇集初始化、平台调用和存储错误，适合需要附加上下文的应用边界。 |
-| 结构化追踪 `tracing` | 0.1 → 0.1.45 | `desktop`、`download` 记录服务与任务事件，不要求业务库自行选择日志输出。 |
-| 追踪订阅器 `tracing-subscriber` | 0.3 → 0.3.24 | `desktop/runtime.rs` 在入口配置日志收集，让多个模块使用同一输出策略。 |
-
-`Cargo.lock` 还包含 `base64 0.23.1` 和 `thiserror 1.0.69`。它们不是上述成员直接选用的版本；查询同名多版本包时，应沿成员的依赖边核对，不能取搜索结果中的最大版本。
+| 根包 `qt-hook-ui` | Leptos 0.8（CSR）、leptos_router 0.8 | 在 WebView 中渲染页面，通过信号更新任务和图表 |
+| `src/` 与原生端的通信 | wasm-bindgen、serde-wasm-bindgen | 在 WebAssembly 与 JavaScript 之间转换参数和结果，调用 Tauri 命令 |
+| `src-tauri/` | Tauri 2 | 创建窗口、处理托盘与系统事件、调用本地服务 |
+| `packages/` | core、download、monitor、usage、dashboard | 保存设置、运行下载任务、采样、统计应用时长和连接看板 |
 
 ## 桌面端：编译、系统库与交付
 
-- **Rust 工具链**：`rust-toolchain.toml` 指定 `1.100` 通道、`minimal` 配置和 `rustfmt`（格式化）、`clippy`（静态检查）。Rust 2024 是语言版次，不是编译器版本。Cargo 负责解析和构建；工作空间禁止不安全代码，限制 `unwrap` 和 `expect`，发布构建使用 Thin LTO（轻量链接时优化）并移除调试信息。
-- **Dioxus CLI（命令行工具）**：发布流程指定 `dioxus-cli 0.7.10`，命令为 `dx`。它与界面库同版但单独安装，不由应用的 `Cargo.lock` 安装。`packages/desktop/Dioxus.toml` 描述打包配置，界面使用本地 `assets/main.css`、Inter 字体和图标，不从网站构建产物加载。
-- **Linux 系统库**：GTK 3 提供窗口，WebKitGTK 4.1 和 JavaScriptCoreGTK 4.1 提供网页视图与脚本执行，Ayatana AppIndicator 3 提供托盘集成。构建还涉及 C/C++ 工具、`pkg-config`、librsvg 和 libxdo。发行版决定补丁版本；不能用 Rust 绑定的 `2.0.1` 代替系统 ABI 4.1。见 [Linux 开发环境](/docs/development/linux)。
-- **Windows 系统组件**：MSVC 和 Windows SDK 负责原生链接，Microsoft Edge WebView2 Runtime 负责界面。打包设置 `webview_install_mode = "Skip"`，安装包不会代装运行时。见 [Windows 开发环境](/docs/development/windows)。
-- **macOS 系统组件**：使用系统 WebKit 网页视图和 Apple 原生构建工具；发布工作流分别在 `macos-15-intel` 与 `macos-15` 构建磁盘映像，不把系统 WebKit 当作 Cargo 包锁定。
+`cargo tauri dev` 通过 `beforeDevCommand` 启动 Trunk，开发端口为 1420。`cargo tauri build` 先执行 `trunk build --release`，再将 `dist/` 资源打入桌面应用。网站的 Bun 依赖不参与这个过程。
 
-GitHub Actions（持续集成与发布）由 `.github/workflows/rust.yml` 和 `release.yml` 定义。前者在 Ubuntu 24.04 做格式、编译、测试和 Clippy 检查；后者复用检查并用 `dx bundle --locked` 打包。Windows Server 2022 产出安装 EXE、MSI 和便携 EXE，Ubuntu 24.04 产出 DEB、RPM 和 AppImage，macOS 产出 DMG。Linux 打包还用到 FUSE、`patchelf` 和 SquashFS 等工具。工作流用 Python 整理产物、GitHub CLI（`gh`）创建发布草稿；这些不是桌面应用运行依赖。
+构建环境按系统选择 [Windows](/docs/development/windows)、[Linux](/docs/development/linux) 或 [macOS](/docs/development/macos)。工作流固定 Trunk 0.22.3 和 Tauri CLI 2.13.1，CLI 版本不等同于 Rust 库版本。桌面发布版本取自 `src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml`，详见[持续交付](/docs/delivery/ci)。
 
 ## 下载与系统集成：按功能启用
 
@@ -143,7 +92,7 @@ GitHub Actions（持续集成与发布）由 `.github/workflows/rust.yml` 和 `r
 | --- | --- |
 | [yt-dlp 媒体提取器](/docs/dependencies/yt-dlp) | 由下载服务启动子进程处理媒体解析和下载，托管来源为 `yt-dlp/yt-dlp`。`download/src/bilibili/` 另有站点专用解析，不能把所有预览都归给外部进程。 |
 | [FFmpeg 媒体处理与 ffprobe 探测](/docs/dependencies/ffmpeg) | `ffmpeg` 负责音视频合并等后处理，`ffprobe` 读取媒体信息。托管来源为 `FFmpeg-Builds/FFmpeg-Builds`，安装时检查配套工具，避免只找到其中一个。 |
-| Node.js 脚本运行时 | `download/src/lib.rs` 的 `apply_site_args` 对 YouTube 地址传入 `--js-runtimes node`。这是下载工具的外部运行环境，不是启动 Dioxus 的前提，也不继承网站建议版本。 |
+| Node.js 脚本运行时 | `download/src/lib.rs` 的 `apply_site_args` 对 YouTube 地址传入 `--js-runtimes node`。这是下载工具的外部运行环境，不是启动桌面应用的前提，也不继承网站建议版本。 |
 | curl 网络工具与 tar 归档工具 | `download/src/proxy.rs`、`release.rs` 和 `managed.rs` 的外部请求或解包路径会用到，版本随系统；与应用内 `reqwest` 客户端分开核对。 |
 | 电源管理与通知 | `desktop/src/power.rs` 按平台调用 Linux 的 `systemd-inhibit`、`notify-send`，macOS 的 `caffeinate`、`osascript` 或 Windows PowerShell，复用系统防休眠和通知能力。 |
 
@@ -153,9 +102,7 @@ GitHub Actions（持续集成与发布）由 `.github/workflows/rust.yml` 和 `r
 
 **远程看板**默认关闭。站点配置 `QT_DASHBOARD_SECRET` 和指向持久化数据库的绝对路径 `QT_DASHBOARD_DB` 后，浏览器无需登录即可查看设备和生成配对码，桌面端配对后通过 HTTPS 上传 JSON。`app/api/dashboard/` 处理接口，`lib/monitor/remote-store.ts` 按运行时选用 `node:sqlite` 或 `bun:sqlite`。SQLite 是嵌入式数据库，版本随运行时，不是独立 npm 包或额外数据库服务。远程流用 Fetch 读取响应，应用使用统计还需单独开启。详见[仪表盘](/docs/monitor/dashboard)。
 
-**GitHub 集成**有不同用途。网站 `lib/github/contributions.ts` 通过 GraphQL 查询贡献日历，`GITHUB_TOKEN` 只留在服务端；在线数据不可用时可回退到本地快照。桌面 `core/src/updates.rs` 通过 REST 发布接口读取 `KL-Hook/QT-Hook` 的版本，下载工具另查各自的发布仓库。在线数据没有随项目锁定的固定版本。
-
-**未使用与容易混淆的名称**：当前桌面入口是 Dioxus Desktop，不是 Qt 或旧版 Tauri；网站没有把 `daisyui-charts` 作为直接依赖，监控组件注释中的图表示例由 ApexCharts 实现。`components/react-bits/` 是本地组件目录，不代表另装了同名包。各表所列直接依赖均有源码、样式、类型、脚本或配置用途，不能只按运行时 `import` 数量判断闲置。
+**GitHub 集成**：网站在服务端查询贡献日历，在线数据不可用时可回退到本地快照。桌面应用的[发行列表](https://github.com/KL-Hook/QT-Hook/releases)与 yt-dlp、FFmpeg 的发布源相互独立。
 
 ## 如何复核版本与使用点
 
@@ -178,11 +125,11 @@ rustc -Vv
 cargo -V
 rustfmt -V
 cargo clippy -V
-dx --version
+trunk --version
+cargo tauri --version
 cargo metadata --locked --offline --no-deps --format-version 1
 cargo tree --locked --offline --workspace --target all --depth 1
-cargo tree --locked --offline -p desktop -e features --depth 1
-git grep -nE 'DX_VERSION|dx bundle|runs-on' -- .github/workflows
+cargo tree --locked --offline -p qt-hook-ui --target wasm32-unknown-unknown -e features --depth 1
 ```
 
 Linux 可用 `pkg-config --modversion gtk+-3.0 webkit2gtk-4.1 javascriptcoregtk-4.1` 核对开发库。系统下载工具分别运行 `yt-dlp --version`、`ffmpeg -version`、`ffprobe -version`；若依赖页选的是托管版，请用页面显示的实际路径执行，避免把终端 `PATH` 中的另一份程序当作当前版本。

@@ -3,7 +3,7 @@ title: 项目开发、测试与发布工作流
 summary: 我在 Next-web 和 QT-Hook 之间切换时，怎样检查网站内容、验证桌面应用和准备发布。
 publishedAt: "2026-12-15"
 category: Next.js
-tags: [工作流, Dioxus, 开发]
+tags: [工作流, Leptos, 开发]
 featured: true
 ---
 
@@ -14,7 +14,7 @@ featured: true
 | 项目         | 进入方式      | 内容                                   |
 | ------------ | ------------- | -------------------------------------- |
 | Next.js 网站 | `cd Next-web` | 页面、博客和公开文档                   |
-| 桌面应用     | `cd QT-Hook`  | Rust 工作空间、Dioxus 界面和桌面运行时 |
+| 桌面应用     | `cd QT-Hook`  | Rust 工作空间、Leptos 界面和桌面运行时 |
 
 开始前在各自仓库运行 `git status --short --branch`，跨项目改动分别验收。
 
@@ -44,17 +44,18 @@ featured: true
 
 ```bash
 cargo fmt --all -- --check
-cargo check --workspace --locked
-cargo test --workspace --locked
+cargo clippy --locked -p qt-hook-ui --target wasm32-unknown-unknown -- -D warnings
+trunk build --release --locked
 cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked
 git diff --check
 ```
 
-再进入 `packages/desktop` 运行 `dx serve --platform desktop`，界面改动要实际操作；涉及托盘时检查关闭、恢复和退出。
+再在根目录运行 `cargo tauri dev`，界面改动要实际操作；涉及托盘时检查关闭、恢复和退出。
 
 ## 6. 准备发布
 
-日常推 `main` 不触发打包。试包时手动运行 `Release`，从 Actions 下载产物到目标系统试装。正式发版推送与工作空间版本一致的 `dioxus-v` 标签，等八个包齐全，核对草稿文件和 `SHA256SUMS` 后公开。更新只认 `dioxus-v` 加稳定版号的正式 Release，打包细节见[持续交付手册](/docs/delivery/ci)。
+推送到 `main` 只做代码检查。试包时手动运行 `Desktop packages`，从 Actions 下载产物到目标系统试装。正式发版时核对 Tauri 配置和原生包版本，再推送对应的 `v` 标签。等六个安装包齐全，核对草稿附件和说明后手动公开。详见[持续交付手册](/docs/delivery/ci)。
 
 ## 7. 提交前
 

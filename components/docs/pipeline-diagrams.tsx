@@ -170,9 +170,9 @@ const diagrams: Record<DiagramName, DiagramConfig> = {
       },
       {
         id: "release",
-        title: "更新检查",
-        description: "手动或启动时检查",
-        status: "按需检查",
+        title: "发行列表",
+        description: "在浏览器查看安装包",
+        status: "手动访问",
         icon: "rocket",
       },
       {
@@ -186,7 +186,7 @@ const diagrams: Record<DiagramName, DiagramConfig> = {
         id: "browser",
         title: "浏览器",
         description: "查看曲线与告警设置",
-        status: "已登录查看",
+        status: "免登录查看",
         icon: "globe",
       },
     ],
@@ -203,7 +203,7 @@ const diagrams: Record<DiagramName, DiagramConfig> = {
       {
         id: "trigger",
         title: "推送标签",
-        description: "dioxus-v* 或手动触发",
+        description: "v* 标签触发发布流程",
         status: "已触发工作流",
         icon: "branch",
       },
@@ -224,7 +224,7 @@ const diagrams: Record<DiagramName, DiagramConfig> = {
       {
         id: "draft",
         title: "发布草稿",
-        description: "上传附件与校验文件",
+        description: "核对并附上六个安装包",
         status: "草稿已生成",
         icon: "layers",
       },

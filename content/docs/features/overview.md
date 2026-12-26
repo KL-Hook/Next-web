@@ -41,6 +41,6 @@ Linux、Windows 和 macOS 支持应用使用统计，需要单独开启。点左
 
 ## 调整设置
 
-点左下角的「设置」，可以调整[语言与配色](/docs/settings/language)、[启动与托盘](/docs/settings/startup)和[代理模式](/docs/settings/proxy)，也可以[检查应用更新](/docs/settings/update)。
+点左下角的「设置」，可以调整[语言与配色](/docs/settings/language)、[启动与托盘](/docs/settings/startup)和[代理模式](/docs/settings/proxy)。需要升级时请按[手动更新指南](/docs/settings/update)选择安装包。
 
 下载时想关掉窗口？先在「设置」中打开「概览」，看「关闭窗口时」显示的是「隐藏到托盘」还是「退出应用」。这里也能查到运行平台、配置文件路径和数据目录；各文件的用途与隐私说明见[数据与隐私](/docs/settings/data)。

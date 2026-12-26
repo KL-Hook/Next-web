@@ -38,7 +38,7 @@ curl --version
 
 ## 网站、手册和博客
 
-在 `Next-web` 目录启动 `bun run dev` 后，使用终端给出的网址。`dx serve --platform desktop` 启动的是桌面应用，不能用它的开发端口代替网站地址。
+在 `Next-web` 目录启动 `bun run dev` 后，使用终端给出的网址。`cargo tauri dev` 启动的是桌面应用，不能用它的开发端口代替网站地址。
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:3000/docs

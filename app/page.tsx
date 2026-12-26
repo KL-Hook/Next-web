@@ -52,9 +52,9 @@ export default function Page() {
           as="p"
           text={[
             "QT-Hook 是一款用 Rust 编写的桌面工具。",
-            "支持批量下载视频，自由选择清晰度。",
-            "实时监测系统资源，统计各应用的使用时长。",
-            "一个网页看板，随时查看多台设备的运行状态。",
+            "批量下载视频，按需选择画质或单独提取音频。",
+            "查看 CPU、内存、磁盘和网络负载，统计应用使用时长。",
+            "连接网页看板，在浏览器里查看多台设备的运行状态。",
           ]}
           prefix=""
           typingSpeed={75}
@@ -83,12 +83,12 @@ export default function Page() {
           阅读文档 <ArrowUpRight aria-hidden className="size-4" />
         </Link>
         <Link
-          href="https://github.com/KL-Hook/QT-Hook/releases/latest"
+          href="https://github.com/KL-Hook/QT-Hook/releases"
           target="_blank"
           rel="noreferrer"
           className="site-primary-button site-hero-button min-h-11"
         >
-          前往下载 <Download aria-hidden className="size-4" />
+          查看发行版 <Download aria-hidden className="size-4" />
         </Link>
       </div>
     </div>
