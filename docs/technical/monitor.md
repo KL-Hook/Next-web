@@ -15,7 +15,7 @@
 
 ## 桌面采样与网页刷新
 
-QT-Hook 使用 Rust 采集系统指标。`packages/desktop/src/monitor.rs` 中的 `use_monitor` 通过 Dioxus 信号维护最近读数和历史，`packages/desktop/src/dashboard.rs` 负责看板连接。暂停或重新预热时，桌面可以保留原有曲线，但不会把旧读数当成新样本提供给看板。
+`packages/monitor` 采集系统指标，Tauri 原生端协调采样与看板连接，Leptos 页面展示历史曲线。排查数据停滞时先核对最新样本时间，再检查上报和浏览器事件流。
 
 排查刷新速度时需区分三个时间间隔：
 
@@ -27,7 +27,7 @@ QT-Hook 使用 Rust 采集系统指标。`packages/desktop/src/monitor.rs` 中�
 
 ## 本机直连：游标失效时替换历史
 
-在 QT-Hook 的 `packages/desktop` 目录运行 `dx serve --platform desktop`，在 Next-web 根目录运行 `bun run dev`。两者使用同一系统用户。在桌面端开启「本地直连」和监控，再从本机开发站点选择「本机直连」。
+在 QT-Hook 根目录运行 `cargo tauri dev`，在 Next-web 根目录运行 `bun run dev`。两者使用同一系统用户。在桌面端开启「本地直连」和监控，再从本机开发站点选择「本机直连」。
 
 [套接字客户端](../../lib/monitor/socket.ts)在 Unix 上连接 `~/.qt-hook-dev/monitor-window.sock`，以 EOF 标记响应结束。Windows 使用 `\\.\pipe\qt-hook-dev-monitor-window-v1`，快照与图标响应均以 4 字节小端无符号整数标明正文长度。客户端可分次接收帧头和正文，收齐即返回，不等待断开；超长或提前关闭则报错。快照请求写入 16 字节：前 8 字节是 `windowMs`，后 8 字节是 `after`，两者都是小端无符号 64 位整数。快照正文为 UTF-8 JSON；空响应、超过 1 MiB 或套接字空闲超过 1.5 秒均视为失败。
 
