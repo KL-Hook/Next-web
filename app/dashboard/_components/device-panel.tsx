@@ -370,6 +370,7 @@ export function DeviceSwitcher({
   const current = options.some((d) => d.id === deviceId)
   return (
     <select
+      name="dashboard-device"
       aria-label="切换设备"
       className="max-w-48 rounded-lg border bg-background p-1.5 text-sm"
       value={current ? deviceId : ""}

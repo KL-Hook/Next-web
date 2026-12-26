@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { ArrowRight, Monitor as Computer } from "lucide-react"
 import { useState } from "react"
-import { Ubuntu_Icon } from "@/components/icons"
+import { Omarchy_Icon, Ubuntu_Icon } from "@/components/icons"
 import AppUsagePanel from "./app-view"
 import Monitor, { bytes } from "./monitor"
 import { type Entry, stateOf } from "./devices"
@@ -11,6 +11,8 @@ import { type Entry, stateOf } from "./devices"
 function Logo({ id }: { id?: string }) {
   let symbol
   switch (id?.toLowerCase()) {
+    case "omarchy":
+      return <Omarchy_Icon className="size-9 shrink-0" />
     case "ubuntu":
       return <Ubuntu_Icon className="size-9 shrink-0" />
     case "arch":
@@ -100,7 +102,7 @@ function Identity({
           : "flex items-center gap-3 [&>svg]:size-10"
       }
     >
-      <Logo id={entry.device?.osId} />
+      <Logo id={/^Omarchy\b/i.test(os) ? "omarchy" : entry.device?.osId} />
       <div className="min-w-0 flex-1">
         <Heading className="truncate font-semibold">
           {deviceName(entry)}

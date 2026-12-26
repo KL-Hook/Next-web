@@ -1,0 +1,19 @@
+[Unit]
+Description=QT-Hook Next.js site
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/qt-hook/Next-web
+EnvironmentFile=/opt/qt-hook/Next-web/.env.local
+Environment=PATH=/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/root/.bun/bin/bun run start -- -H 127.0.0.1
+Restart=always
+RestartSec=3
+# 构建产物与运行时输出
+Environment=NODE_ENV=production
+Environment=PORT=3000
+
+[Install]
+WantedBy=multi-user.target

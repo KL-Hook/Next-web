@@ -394,6 +394,7 @@ export default function Monitor({
                     {severityLabel[level]}
                     <input
                       type="color"
+                      name={`alert-color-${level}`}
                       aria-label={severityLabel[level]}
                       value={colors[level] ?? severityHex[level]}
                       onChange={(event) =>
@@ -428,6 +429,7 @@ export default function Monitor({
                           <input
                             key={level}
                             type="number"
+                            name={`alert-threshold-${line.id}-${level}`}
                             min={0}
                             step="any"
                             inputMode="decimal"
