@@ -1,0 +1,55 @@
+// Next-web Syncthing 忽略规则（作用域：本文件夹根目录）
+// 语法：/ 开头表示相对文件夹根；(?i) 大小写不敏感；! 开头表示反向放行
+
+// 依赖：服务器上单独执行 bun install，禁止跨平台同步
+(?i)/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+// 构建产物
+/.next
+/out
+/build
+/.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+// 密钥与环境变量：绝不同步到服务器/其他设备
+/.env
+/.env.*
+/.envrc
+*.pem
+*.key
+*.crt
+*.cer
+
+// 看板 SQLite 数据与日志（生产数据在服务器持久目录，不在项目内）
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+// 测试覆盖率
+/coverage
+
+// 本机提取的应用图标与本地笔记
+/public/images/dashboard
+/docs/Library Knowledge
+
+// 系统垃圾文件
+(?i).DS_Store
+Thumbs.db
+*~
+
+// 版本库：历史走 Git，避免两端同时写 .git 导致损坏
+/.git
