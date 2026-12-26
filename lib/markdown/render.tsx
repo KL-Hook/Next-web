@@ -37,6 +37,19 @@ const pipelineImages: Record<string, string> = {
   "/images/docs/diagrams/data-boundaries.svg": "data",
 }
 
+const imageDimensions = new Map<string, readonly [number, number]>([
+  ["/images/docs/overview/apps.png", [1036, 668]],
+  ["/images/docs/overview/download.png", [1036, 668]],
+  ["/images/docs/overview/resources.png", [1036, 668]],
+  ["/images/docs/overview/tools.png", [1036, 668]],
+  ["/images/docs/screenshots/bilibili-episodes.png", [920, 598]],
+  ["/images/docs/screenshots/desktop-dashboard-connect.png", [920, 600]],
+  ["/images/docs/screenshots/desktop-download-settings.png", [920, 598]],
+  ["/images/docs/screenshots/web-dashboard.png", [441, 306]],
+  ["/images/docs/screenshots/web-device-detail.png", [1326, 723]],
+  ["/images/docs/screenshots/web-search.png", [1051, 703]],
+])
+
 function safeUrl(raw: string | undefined) {
   if (!raw) return null
   const url = raw.trim()
@@ -145,6 +158,7 @@ export async function renderMarkdown(
   const blocks = new Map<string, ReactNode>()
   const fragmentLinks: Element[] = []
   let codeId = 0
+  let taskId = 0
 
   async function walk(node: Root | Element) {
     await Promise.all(
@@ -179,6 +193,9 @@ export async function renderMarkdown(
             if (href.startsWith("#")) fragmentLinks.push(child)
           }
         }
+        if (child.tagName === "input" && child.properties.type === "checkbox") {
+          child.properties.name = `markdown-task-${taskId++}`
+        }
         if (child.tagName === "img") {
           let src = safeUrl(
             typeof child.properties.src === "string"
@@ -204,8 +221,18 @@ export async function renderMarkdown(
                 : null
           }
           if (!src || !/^(\/|https?:)/i.test(src)) delete child.properties.src
-          else child.properties.src = src
-          child.properties.loading = "lazy"
+          else {
+            child.properties.src = src
+            const size = imageDimensions.get(src)
+            if (size) {
+              const [width, height] = size
+              Object.assign(child.properties, {
+                width,
+                height,
+                loading: "lazy",
+              })
+            }
+          }
         }
         if (child.tagName === "blockquote") {
           const first = child.children.find(
