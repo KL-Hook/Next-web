@@ -877,6 +877,7 @@ const TerminalReplay = forwardRef<TerminalReplayHandle, TerminalReplayProps>(
       }
       const fallback = () => {
         const area = doc.createElement("textarea")
+        area.name = "terminal-copy-fallback"
         area.value = row.text
         area.style.cssText = "position:fixed;opacity:0;pointer-events:none"
         doc.body.appendChild(area)
