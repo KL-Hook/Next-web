@@ -32,6 +32,8 @@ featured: false
 ```pipeline ci-release
 ```
 
-发布工作流覆盖 Linux、Windows 和 macOS 的 x64 与 ARM64 目标，预计生成九个安装包和一个 Windows x64 免安装 ZIP。版本核对通过后，打包与 Rust 检查并行；两者都成功，草稿任务才核对附件并生成发布说明。维护者试装、核对附件和补充已知限制后，手动公开到[发行列表](https://github.com/KL-Hook/QT-Hook/releases)。各版本支持的平台以实际附件为准。
+发布工作流以 v0.1.2 的配置为例：Linux x64 生成 DEB、RPM 和 AppImage，Windows x64 生成 NSIS EXE 和 MSI，macOS ARM64 生成 DMG，一共 6 个安装包。版本核对通过后，打包与 Rust 检查并行；两者都成功，才会校验附件并创建或补齐发布草稿。
+
+**有草稿不代表已经发布。** 草稿可以提前建好，安装包会在构建成功后上传。维护者试装并核对说明后，才手动公开。用户应从[发行列表](https://github.com/KL-Hook/QT-Hook/releases)下载已公开版本，以对应版本的实际附件为准。
 
 具体命令、产物目录和失败排查见[持续交付手册](/docs/delivery/ci)。

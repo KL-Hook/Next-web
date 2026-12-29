@@ -217,14 +217,14 @@ const diagrams: Record<DiagramName, DiagramConfig> = {
       {
         id: "bundle",
         title: "原生打包",
-        description: "六个架构目标并行打包",
+        description: "三个目标并行打包",
         status: "产物齐全",
         icon: "cpu",
       },
       {
         id: "draft",
         title: "发布草稿",
-        description: "检查通过后核对十个附件",
+        description: "检查通过后核对 6 个安装包",
         status: "草稿已生成",
         icon: "layers",
       },
