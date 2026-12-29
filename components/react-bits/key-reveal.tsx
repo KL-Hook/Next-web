@@ -108,6 +108,7 @@ export default function KeyReveal({
     if (!copied) {
       try {
         const textarea = document.createElement("textarea")
+        textarea.name = "key-copy-fallback"
         textarea.value = value
         textarea.style.position = "fixed"
         textarea.style.opacity = "0"

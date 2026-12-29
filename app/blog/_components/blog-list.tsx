@@ -170,6 +170,7 @@ export function BlogList({ posts }: { posts: BlogMeta[] }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b pb-5">
         <select
+          name="blog-sort"
           aria-label="文章排序"
           className="content-chip"
           value={oldest ? "old" : "new"}

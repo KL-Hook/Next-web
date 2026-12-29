@@ -42,15 +42,18 @@ cargo test --workspace --locked
 
 ## 手动试包
 
-`release.yml` 会调用 `rust.yml`，同时核对 `src-tauri/tauri.conf.json` 的 `version` 与 `src-tauri/Cargo.toml` 的包版本。两项通过后启动以下任务：
+`release.yml` 会调用 `rust.yml`，同时核对 `src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 的版本。版本核对通过后，六个打包目标无需等待 Rust 检查完成；发布草稿仍要求检查和打包全部通过。
 
-| 运行器 | 目标 | Actions 产物 | 安装包 |
+| 运行器 | 目标 | Actions 产物 | 发行附件 |
 | --- | --- | --- | --- |
 | Ubuntu 24.04 | `x86_64-unknown-linux-gnu` | `packages-linux-x64` | DEB、RPM、AppImage |
-| Windows 2022 | `x86_64-pc-windows-msvc` | `packages-windows-x64` | NSIS EXE、MSI |
+| Ubuntu 24.04 ARM | `aarch64-unknown-linux-gnu` | `packages-linux-arm64` | DEB |
+| Windows 2022 | `x86_64-pc-windows-msvc` | `packages-windows-x64` | NSIS EXE、MSI、免安装 ZIP |
+| Windows 2022 | `aarch64-pc-windows-msvc` | `packages-windows-arm64` | NSIS EXE |
 | macOS 15 | `aarch64-apple-darwin` | `packages-macos-arm64` | DMG |
+| macOS 15 Intel | `x86_64-apple-darwin` | `packages-macos-x64` | DMG |
 
-构建使用 Trunk 0.22.3 和 Tauri CLI 2.13.1。以 Ubuntu 为例，先按平台指南补齐打包依赖，再运行：
+CI 下载与运行器架构相符的官方预编译 Trunk 0.22.3 和 Tauri CLI 2.13.1。Windows ARM64 由 x64 运行器交叉构建。以 Ubuntu x64 为例，先按平台指南补齐打包依赖，再运行：
 
 ```bash
 TRUNK_BUILD_LOCKED=true APPIMAGE_EXTRACT_AND_RUN=1 cargo tauri build --ci --no-sign --target x86_64-unknown-linux-gnu --bundles deb,rpm,appimage -- --locked
@@ -64,6 +67,6 @@ TRUNK_BUILD_LOCKED=true APPIMAGE_EXTRACT_AND_RUN=1 cargo tauri build --ci --no-s
 ```
 
 1. 核对两份桌面版本。若均为 `0.1.0`，标签必须严格为 `v0.1.0`。根工作空间的共享库版本不是发版依据。
-2. 三个平台都成功后，`draft` 汇总附件。总数不是六个时停止创建草稿。缺包时检查对应任务的目标架构和产物路径。
+2. Rust 检查与六个打包目标都成功后，`draft` 核对九个安装包和一个免安装 ZIP。每种预期附件必须恰好有一个；GitHub 自动生成的源码压缩包不计入。
 3. 在目标系统试装，检查窗口、托盘、任务恢复和资源采样。工作流使用 `--no-sign`，不要把打包成功当作完成平台签名或公证。
 4. 核对附件、版本说明及已知问题，手动公开草稿，再从[公开发行列表](https://github.com/KL-Hook/QT-Hook/releases)确认用户可见的文件。用户升级步骤见[手动更新](/docs/settings/update)。

@@ -1,30 +1,85 @@
-公开内容能正常解析和下载时，保持「Cookie 来源」为「关闭」即可。部分 [Bilibili](/docs/download/bilibili) 列表或清晰度，以及 [YouTube](/docs/download/youtube)、[X](/docs/download/x) 等平台的受限内容需要登录。只使用本人账号，且只下载自己发布或已获授权的内容。
+---
+title: 浏览器 Cookie 登录与多开排查
+---
 
-## 下载设置
+QT-Hook 的 B 站下载认证由浏览器 Cookie、yt-dlp、B 站接口和本地缓存共同完成。遇到“网页已登录但应用提示未获取到 Cookie”时，按下面顺序排查。
 
-在「下载」点「下载设置」。「Cookie 来源」有「关闭」「从浏览器读取」和「Cookie 文件」三个选项。浏览器模式下会显示「浏览器」，部分浏览器还会显示「配置文件」。
+## 1. 浏览器与 profile
 
-启用后，「Cookie 保存时间」可选 10 分钟、30 分钟或 1 小时（默认 1 小时），超过保存时间后会重新从浏览器读取 Cookie。按需选较短的时间，点「保存」。这项设置不会延长网站的登录有效期。
+应用读取的是当前系统用户下的浏览器 profile。Chrome Default profile 通常位于：
 
-「保存」不可点时，检查下载位置是否为绝对路径、限速是否为非负整数。浏览器模式需等待检测完成并选中浏览器，文件模式要求绝对路径。保存后重新打开「下载设置」核对来源；能保存不代表网站已授权访问。
+```text
+~/.config/google-chrome/Default
+```
 
-## 登录过期或权限不足
+Edge Default profile 通常位于：
 
-- **提示需要登录**：在网站确认本人账号是否仍在线。登录已过期时，在官网重新登录。若任务卡上有「重试获取清晰度」，点它重新检查。
-- **已登录仍无法播放**：在原页面核对该内容和清晰度的访问权限。账号无权访问时，调整保存时间也不会解锁内容。
+```text
+~/.config/microsoft-edge/Default
+```
 
-## 只显示 480P 或提示读取失败
+应用列表中没有目标 profile 时，先确认浏览器已经创建过该 profile，并且当前用户有权限读取 Cookie 数据库。
 
-任务卡在清晰度旁出现提示时，说明这次没有读到有效的登录 Cookie。先确认「下载 → 下载设置」里的来源和配置，再按提示处理：
+## 2. Linux 密钥环
 
-- **Cookie 解密失败**：浏览器用当前工具无法解密的格式保存登录 Cookie。改用 Firefox，或导出 `cookies.txt` 后在「Cookie 来源」选「Cookie 文件」。
-- **无法读取浏览器 Cookie**：浏览器正占用 Cookie 数据库，或所选配置文件不存在。完全退出浏览器后点「重试获取清晰度」，或换一个配置文件。
-- **仅检测到 480P**：所选配置文件里没有登录状态。在该配置文件中登录网站，再点「重试获取清晰度」。
+Linux Chromium Cookie 使用系统密钥环解密。若 Chrome 使用 GNOME/Libsecret，应用会调用 yt-dlp 的显式 selector：
 
-保存「下载设置」后，应用会立即重新读取一次浏览器 Cookie 并刷新清晰度，不必重启。短时间内重复保存或重试会沿用上一次结果，等十几秒再试即可。
+```text
+chrome+gnomekeyring:/path/to/google-chrome/Default
+```
 
-## 保管与清除
+Edge 的格式为：
 
-Cookie 含登录凭据，不要分享，也不要放进截图、日志或问题反馈中。更多本地数据位置与清理方式见[数据与隐私](/docs/settings/data)。
+```text
+edge+gnomekeyring:/path/to/microsoft-edge/Default
+```
 
-不再需要时，把「Cookie 来源」改为「关闭」，点「保存」。关闭来源不等于退出网站，也不能代替删除本地文件。请自行删除不再需要的 Cookie 文件。若怀疑泄露，立即到网站的账号安全设置中注销相关会话。
+不要把 `chrome+gnomekeyring` 改成普通的 `chrome`，否则 yt-dlp 可能自动选择错误的 `BASICTEXT` keyring，并报 `cannot decrypt v11 cookies` 或 `no key found`。
+
+macOS、Windows、Firefox 使用各自平台支持的 selector，不要套用 Linux 的 `gnomekeyring`。
+
+## 3. 浏览器退出与数据库锁
+
+开始导出前建议完全退出 Chrome/Edge。浏览器仍运行时，Cookie 数据库可能被占用，导致 yt-dlp 无法复制数据库。应用会把“数据库无法复制”与“Cookie 无法解密”区分提示。
+
+## 4. B 站登录字段
+
+应用不会记录 Cookie 原文，只检查过滤到 `bilibili.com` 域后的必要字段：
+
+- `SESSDATA`
+- `bili_jct`
+- `DedeUserID`
+
+Cookie 过期前五分钟会被视为即将失效并重新导出。若浏览器中有登录 Cookie，但应用仍提示未登录，优先刷新应用 Cookie 缓存，再检查是否运行的是旧版本进程。
+
+## 5. 缓存与 selector
+
+Cookie 缓存键包含浏览器、keyring 和 profile。Linux selector 中的 `+gnomekeyring` 是有效格式的一部分，缓存检查也必须兼容它。应用会剥离 keyring 后缀来定位浏览器数据库，同时保留完整 selector 用于 yt-dlp 导出。
+
+因此不建议手工修改缓存文件。直接重新选择浏览器 profile 或重启应用即可触发新 selector 的导出。
+
+## 6. 清晰度与回退
+
+Cookie 导出成功只说明认证材料可用，不代表所有视频都能获得高分辨率。应用还会根据接口返回的格式、账号权限和视频限制判断可用清晰度。低于或等于 480P 时会保留登录/权限提示，并按配置执行 yt-dlp 回退链路。
+
+## 7. 多开问题
+
+Tauri 2 默认允许多个应用进程同时启动。QT-Hook 通过 `tauri-plugin-single-instance` 保证桌面端只有一个主实例：
+
+- 第一次启动创建主实例；
+- 后续启动不再创建第二个窗口；
+- 已有主窗口会取消最小化、显示并获得焦点；
+- 窗口隐藏到托盘时，重复启动仍会唤回原窗口。
+
+如果升级后仍出现多开，先确认启动的是同一个新版本二进制，并关闭旧进程后再测试连续启动。
+
+## 8. 安全注意事项
+
+不要在工单、日志、截图或聊天中粘贴以下内容：
+
+- Cookie 原文；
+- `SESSDATA`、`bili_jct` 的值；
+- 浏览器加密密钥；
+- 包含完整 Cookie 的请求头。
+
+排查时只需要记录浏览器名称、profile 路径是否存在、导出是否成功、Cookie 行数和必要字段名称是否存在。

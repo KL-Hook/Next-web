@@ -1,6 +1,6 @@
 ---
 title: QT-Hook 如何用 GitHub Actions 打包三个平台
-summary: 从一次 main 分支检查到六个安装包，区分手动试包、标签构建和人工发布。
+summary: 从 main 分支检查到跨架构发行附件，区分手动试包、标签构建和人工发布。
 publishedAt: "2026-12-19"
 category: 工程实践
 tags: [GitHub Actions, CI, CD, GitHub Releases, Rust, Tauri]
@@ -32,6 +32,6 @@ featured: false
 ```pipeline ci-release
 ```
 
-Linux x64 提供三种格式，Windows x64 提供两种，macOS Apple 芯片提供一种。草稿任务汇总这六个安装包并生成发布说明。维护者还要核对附件、补充已知限制，再手动公开。此时用户才能在[发行列表](https://github.com/KL-Hook/QT-Hook/releases)看到这一版。
+发布工作流覆盖 Linux、Windows 和 macOS 的 x64 与 ARM64 目标，预计生成九个安装包和一个 Windows x64 免安装 ZIP。版本核对通过后，打包与 Rust 检查并行；两者都成功，草稿任务才核对附件并生成发布说明。维护者试装、核对附件和补充已知限制后，手动公开到[发行列表](https://github.com/KL-Hook/QT-Hook/releases)。各版本支持的平台以实际附件为准。
 
 具体命令、产物目录和失败排查见[持续交付手册](/docs/delivery/ci)。
