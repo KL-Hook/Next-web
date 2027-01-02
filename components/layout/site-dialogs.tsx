@@ -13,26 +13,23 @@ import {
   BookOpen,
   ChevronRight,
   CornerDownLeft,
-  Eye,
-  EyeOff,
   FileText,
-  LockKeyhole,
-  LogIn,
-  Mail,
   Menu,
   Navigation,
   Search,
-  UserRoundPlus,
   X,
 } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  type FormEvent,
   type ReactNode,
+  type RefObject,
 } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -376,173 +373,621 @@ export function SearchDialog({ blocked }: { blocked: boolean }) {
   )
 }
 
-function AccountPassword({ confirm = false, registering = false }) {
-  const [visible, setVisible] = useState(false)
-  const id = useId()
-  const label = confirm ? "确认密码" : "密码"
+type SessionUser = { email: string; hasPassword: boolean }
 
+function useSessionUser() {
+  const [user, setUser] = useState<SessionUser | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      fetch("/api/auth/me")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (alive) setUser(data?.user ?? null)
+        })
+        .catch(() => {
+          if (alive) setUser(null)
+        })
+        .finally(() => {
+          if (alive) setLoaded(true)
+        })
+    load()
+    window.addEventListener("qt-auth-change", load)
+    return () => {
+      alive = false
+      window.removeEventListener("qt-auth-change", load)
+    }
+  }, [])
+  return { user, loaded }
+}
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d).{8,128}$/
+
+type AuthMode = "code" | "password" | "forgot"
+type BusyAction = "send" | "verify" | "login" | "forgot" | "password" | "logout"
+
+function EmailField({
+  id,
+  label = "邮箱",
+  value,
+  onChange,
+  placeholder = "请输入邮箱",
+  inputRef,
+}: {
+  id: string
+  label?: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  inputRef?: RefObject<HTMLInputElement | null>
+}) {
   return (
     <div className="site-account-field">
       <label htmlFor={id}>{label}</label>
       <div className="site-account-input">
-        <LockKeyhole aria-hidden className="size-[1.125rem] shrink-0" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="email"
+          autoComplete="email"
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </div>
+    </div>
+  )
+}
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  autoComplete: string
+  placeholder?: string
+}) {
+  return (
+    <div className="site-account-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="site-account-input">
         <input
           id={id}
-          type={visible ? "text" : "password"}
-          autoComplete={registering ? "new-password" : "current-password"}
-          placeholder={`请输入${label}`}
+          type="password"
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
         />
-        <button
-          type="button"
-          className="site-account-reveal"
-          aria-label={`${visible ? "隐藏" : "显示"}${label}`}
-          onClick={() => setVisible(!visible)}
-        >
-          {visible ? (
-            <EyeOff aria-hidden className="size-4" />
-          ) : (
-            <Eye aria-hidden className="size-4" />
-          )}
-        </button>
       </div>
     </div>
   )
 }
 
 export function AccountDialog({ drawer = false }: { drawer?: boolean }) {
-  const [registering, setRegistering] = useState(false)
+  const router = useRouter()
+  const { user } = useSessionUser()
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<AuthMode>("password")
+  const [email, setEmail] = useState("")
   const [code, setCode] = useState("")
+  const [password, setPassword] = useState("")
+  const [currentPassword, setCurrentPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
   const [notice, setNotice] = useState("")
+  const [busy, setBusy] = useState<BusyAction | null>(null)
+  const [cooldown, setCooldown] = useState(0)
   const emailId = useId()
   const codeId = useId()
-  const email = useRef<HTMLInputElement>(null)
-  const SubmitIcon = registering ? UserRoundPlus : LogIn
+  const passwordId = useId()
+  const emailRef = useRef<HTMLInputElement>(null)
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  function switchMode(next: boolean) {
-    setRegistering(next)
+  useEffect(() => {
+    if (cooldown <= 0) return
+    timer.current = setInterval(() => setCooldown((value) => value - 1), 1000)
+    return () => {
+      if (timer.current) clearInterval(timer.current)
+    }
+  }, [cooldown])
+
+  function close() {
+    setOpen(false)
     setNotice("")
     setCode("")
+    setPassword("")
+    setCurrentPassword("")
+    setConfirmPassword("")
+    setMode("password")
   }
 
+  function switchMode(next: AuthMode) {
+    setMode(next)
+    setNotice("")
+    setPassword("")
+    setCurrentPassword("")
+    setConfirmPassword("")
+  }
+
+  function startCooldown() {
+    setCooldown(60)
+  }
+
+  async function sendCode() {
+    if (busy) return
+    const value = email.trim().toLowerCase()
+    if (!emailPattern.test(value)) {
+      setNotice("请输入有效的邮箱地址。")
+      return
+    }
+    setBusy("send")
+    setNotice("")
+    try {
+      const response = await fetch("/api/auth/code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: value }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok) {
+        startCooldown()
+        setNotice(`验证码已发送至 ${value}，10 分钟内有效。`)
+      } else if (data.error === "cooldown") {
+        startCooldown()
+        setNotice("发送太频繁，请稍后再试。")
+      } else if (data.error === "rate_limited") {
+        setNotice("今日验证码发送次数已达上限，请明天再试。")
+      } else if (data.error === "mail_not_configured") {
+        setNotice("邮件服务尚未配置，请联系管理员。")
+      } else if (data.error === "invalid_email") {
+        setNotice("请输入有效的邮箱地址。")
+      } else {
+        setNotice("验证码发送失败，请稍后重试。")
+      }
+    } catch {
+      setNotice("网络异常，请稍后重试。")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function verify(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    if (!/^\d{6}$/.test(code)) {
+      setNotice("请输入 6 位数字验证码。")
+      return
+    }
+    setBusy("verify")
+    setNotice("")
+    try {
+      const response = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+      })
+      if (response.ok) {
+        window.dispatchEvent(new Event("qt-auth-change"))
+        router.refresh()
+        close()
+        return
+      }
+      const data = await response.json().catch(() => ({}))
+      if (data.error === "invalid_code") setNotice("验证码不正确，请重新输入。")
+      else if (data.error === "expired_code")
+        setNotice("验证码已过期，请重新获取。")
+      else if (data.error === "too_many_attempts")
+        setNotice("错误次数过多，请重新获取验证码。")
+      else setNotice("登录失败，请稍后重试。")
+    } catch {
+      setNotice("网络异常，请稍后重试。")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function loginWithPassword(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    const value = email.trim().toLowerCase()
+    if (!emailPattern.test(value)) {
+      setNotice("请输入有效的邮箱地址。")
+      return
+    }
+    if (!password) {
+      setNotice("请输入密码。")
+      return
+    }
+    setBusy("login")
+    setNotice("")
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: value, password }),
+      })
+      if (response.ok) {
+        window.dispatchEvent(new Event("qt-auth-change"))
+        router.refresh()
+        close()
+        return
+      }
+      const data = await response.json().catch(() => ({}))
+      if (data.error === "no_password")
+        setNotice("该账号尚未设置密码，请改用邮箱验证码登录。")
+      else setNotice("邮箱或密码不正确，请重试。")
+    } catch {
+      setNotice("网络异常，请稍后重试。")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function sendForgot(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    const value = email.trim().toLowerCase()
+    if (!emailPattern.test(value)) {
+      setNotice("请输入有效的邮箱地址。")
+      return
+    }
+    setBusy("forgot")
+    setNotice("")
+    try {
+      const response = await fetch("/api/auth/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: value }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok)
+        setNotice("若该邮箱已注册，重置链接已发送，30 分钟内有效。")
+      else if (data.error === "cooldown")
+        setNotice("发送太频繁，请 60 秒后再试。")
+      else if (data.error === "rate_limited")
+        setNotice("今日重置邮件次数已达上限，请明天再试。")
+      else if (data.error === "mail_not_configured")
+        setNotice("邮件服务尚未配置，请联系管理员。")
+      else setNotice("发送失败，请稍后重试。")
+    } catch {
+      setNotice("网络异常，请稍后重试。")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function savePassword(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    if (!passwordPattern.test(password)) {
+      setNotice("密码需 8–128 位，且同时包含字母和数字。")
+      return
+    }
+    if (password !== confirmPassword) {
+      setNotice("两次输入的新密码不一致。")
+      return
+    }
+    setBusy("password")
+    setNotice("")
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          newPassword: password,
+          ...(user?.hasPassword ? { currentPassword } : {}),
+        }),
+      })
+      if (response.ok) {
+        setNotice("密码已更新。")
+        setPassword("")
+        setCurrentPassword("")
+        setConfirmPassword("")
+        window.dispatchEvent(new Event("qt-auth-change"))
+        router.refresh()
+      } else if (response.status === 401)
+        setNotice("原密码不正确，请重新输入。")
+      else setNotice("保存失败，请稍后重试。")
+    } catch {
+      setNotice("网络异常，请稍后重试。")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function logout() {
+    setBusy("logout")
+    try {
+      await fetch("/api/auth/logout", { method: "POST" })
+      window.dispatchEvent(new Event("qt-auth-change"))
+      router.refresh()
+      close()
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const triggerClass = drawer
+    ? "site-primary-button w-full"
+    : "site-primary-button site-account-trigger"
+
+  const heading = user
+    ? {
+        title: "账号安全",
+        description: user.hasPassword
+          ? "可在此修改密码，或退出当前登录。"
+          : "你当前使用验证码登录，建议设置一个密码。",
+      }
+    : mode === "password"
+      ? { title: "密码登录", description: "使用邮箱和密码登录账号。" }
+      : mode === "forgot"
+        ? {
+            title: "找回密码",
+            description: "输入注册邮箱，我们会发送一次性重置链接。",
+          }
+        : {
+            title: "验证码登录",
+            description: "输入邮箱获取验证码，未注册的邮箱验证后自动创建账号。",
+          }
+
+  const loginTabs = [
+    { value: "password" as const, label: "密码登录" },
+    { value: "code" as const, label: "验证码登录" },
+  ]
+
   return (
-    <Dialog onOpenChange={(open) => open && switchMode(false)}>
-      <DialogTrigger
-        className={
-          drawer ? "site-primary-button w-full" : "site-primary-button"
-        }
-      >
-        登录
+    <Dialog
+      open={open}
+      onOpenChange={(next) => (next ? setOpen(true) : close())}
+    >
+      <DialogTrigger className={triggerClass}>
+        {user ? (
+          <span className="site-account-email" title={user.email}>
+            {user.email}
+          </span>
+        ) : (
+          "登录"
+        )}
       </DialogTrigger>
       <DialogBackdrop className="site-overlay site-account-overlay" />
       <DialogContent
         className="site-account-dialog"
-        initialFocus={() => email.current}
+        initialFocus={() => emailRef.current}
       >
         <DialogClose className="site-account-close" aria-label="关闭账号弹窗">
           <X aria-hidden className="size-4" />
         </DialogClose>
         <header className="site-account-heading">
           <p className="site-account-eyebrow">Hook Box ACCOUNT</p>
-          <DialogTitle>{registering ? "创建账号" : "欢迎回来"}</DialogTitle>
-          <DialogDescription>
-            {registering
-              ? "创建您的账户，开始使用 Hook Box。"
-              : "登录您的账户以继续"}
-          </DialogDescription>
+          <DialogTitle>{heading.title}</DialogTitle>
+          <DialogDescription>{heading.description}</DialogDescription>
         </header>
-        <form
-          className="site-account-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setNotice(registering ? "账号注册尚未开放。" : "账号登录尚未开放。")
-          }}
-        >
-          <div className="site-account-field">
-            <label htmlFor={emailId}>邮箱</label>
-            <div className="site-account-input">
-              <Mail aria-hidden className="size-[1.125rem] shrink-0" />
-              <input
-                ref={email}
-                id={emailId}
-                type="email"
-                autoComplete="email"
-                placeholder="请输入邮箱"
-              />
+
+        {user ? (
+          <div className="site-account-form">
+            <div className="site-account-identity">
+              <span className="site-account-identity-label">当前账号</span>
+              <span className="site-account-identity-email" title={user.email}>
+                {user.email}
+              </span>
             </div>
+            <form
+              className="site-account-password-form"
+              onSubmit={savePassword}
+            >
+              {user.hasPassword && (
+                <PasswordField
+                  id={`${passwordId}-current`}
+                  label="当前密码"
+                  value={currentPassword}
+                  onChange={setCurrentPassword}
+                  autoComplete="current-password"
+                  placeholder="请输入当前密码"
+                />
+              )}
+              <PasswordField
+                id={`${passwordId}-new`}
+                label={user.hasPassword ? "新密码" : "设置密码"}
+                value={password}
+                onChange={setPassword}
+                autoComplete="new-password"
+                placeholder="8–128 位，含字母和数字"
+              />
+              <PasswordField
+                id={`${passwordId}-confirm`}
+                label="确认新密码"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                autoComplete="new-password"
+                placeholder="再次输入新密码"
+              />
+              <button
+                type="submit"
+                className="site-primary-button site-account-submit"
+                disabled={busy === "password"}
+              >
+                {busy === "password"
+                  ? "保存中…"
+                  : user.hasPassword
+                    ? "修改密码"
+                    : "设置密码"}
+              </button>
+            </form>
+            <button
+              type="button"
+              className="site-account-logout"
+              disabled={busy === "logout"}
+              onClick={logout}
+            >
+              {busy === "logout" ? "正在退出…" : "退出登录"}
+            </button>
           </div>
-          <AccountPassword
-            key={String(registering)}
-            registering={registering}
-          />
-          {registering ? (
-            <>
-              <AccountPassword confirm registering />
-              <div className="site-account-verification">
-                <div className="site-account-code-label">
-                  <label htmlFor={codeId}>验证码</label>
+        ) : mode === "forgot" ? (
+          <form className="site-account-form" onSubmit={sendForgot}>
+            <EmailField
+              id={emailId}
+              label="注册邮箱"
+              value={email}
+              onChange={setEmail}
+              placeholder="请输入注册邮箱"
+              inputRef={emailRef}
+            />
+            <button
+              type="submit"
+              className="site-primary-button site-account-submit"
+              disabled={busy === "forgot"}
+            >
+              {busy === "forgot" ? "发送中…" : "发送重置链接"}
+            </button>
+            <div className="site-account-switch-row">
+              <button
+                type="button"
+                className="site-account-link"
+                onClick={() => switchMode("password")}
+              >
+                返回密码登录
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div
+              className="site-account-tabs"
+              role="tablist"
+              aria-label="登录方式"
+            >
+              {loginTabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab.value}
+                  className="site-account-tab"
+                  onClick={() => switchMode(tab.value)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            {mode === "password" ? (
+              <form className="site-account-form" onSubmit={loginWithPassword}>
+                <EmailField
+                  id={emailId}
+                  value={email}
+                  onChange={setEmail}
+                  inputRef={emailRef}
+                />
+                <PasswordField
+                  id={passwordId}
+                  label="密码"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="current-password"
+                  placeholder="请输入密码"
+                />
+                <button
+                  type="submit"
+                  className="site-primary-button site-account-submit"
+                  disabled={busy === "login"}
+                >
+                  {busy === "login" ? "登录中…" : "登录"}
+                </button>
+                <div className="site-account-switch-row site-account-switch-row-end">
                   <button
                     type="button"
                     className="site-account-link"
-                    onClick={() => setNotice("验证码发送尚未开放。")}
+                    onClick={() => switchMode("forgot")}
                   >
-                    发送验证码
+                    忘记密码？
                   </button>
                 </div>
-                <div className="site-account-code">
-                  <input
-                    id={codeId}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={code}
-                    onChange={(event) =>
-                      setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                  />
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <span
-                      key={index}
-                      aria-hidden
-                      data-caret={index === code.length || undefined}
+              </form>
+            ) : (
+              <form className="site-account-form" onSubmit={verify}>
+                <EmailField
+                  id={emailId}
+                  value={email}
+                  onChange={setEmail}
+                  inputRef={emailRef}
+                />
+                <div className="site-account-verification">
+                  <div className="site-account-code-label">
+                    <label htmlFor={codeId}>验证码</label>
+                    <button
+                      type="button"
+                      className="site-account-link"
+                      disabled={busy === "send" || cooldown > 0}
+                      onClick={sendCode}
                     >
-                      {code[index]}
-                    </span>
-                  ))}
+                      {busy === "send"
+                        ? "发送中…"
+                        : cooldown > 0
+                          ? `${cooldown}s 后重发`
+                          : "发送验证码"}
+                    </button>
+                  </div>
+                  <div className="site-account-code">
+                    <input
+                      id={codeId}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={code}
+                      onChange={(event) =>
+                        setCode(
+                          event.target.value.replace(/\D/g, "").slice(0, 6)
+                        )
+                      }
+                    />
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <span
+                        key={index}
+                        aria-hidden
+                        data-caret={index === code.length || undefined}
+                      >
+                        {code[index]}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="site-account-link site-account-forgot"
-              onClick={() => setNotice("密码找回尚未开放。")}
-            >
-              忘记密码？
-            </button>
-          )}
-          <button
-            type="submit"
-            className="site-primary-button site-account-submit"
-          >
-            <SubmitIcon aria-hidden className="size-4" />
-            {registering ? "创建账号" : "登录"}
-          </button>
-        </form>
+                <button
+                  type="submit"
+                  className="site-primary-button site-account-submit"
+                  disabled={busy === "verify"}
+                >
+                  {busy === "verify" ? "验证中…" : "登录 / 注册"}
+                </button>
+                <div className="site-account-switch-row site-account-switch-row-end">
+                  <button
+                    type="button"
+                    className="site-account-link"
+                    onClick={() => switchMode("forgot")}
+                  >
+                    忘记密码？
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
+        )}
         <p className="site-account-status" role="status">
-          {notice || "界面预览 · 账号服务尚未接入"}
+          {notice ||
+            (user
+              ? "会话有效期 30 天"
+              : mode === "forgot"
+                ? "重置链接 30 分钟内有效，且仅可使用一次"
+                : mode === "password"
+                  ? "未设置密码的账号可切换验证码登录"
+                  : "验证码 10 分钟内有效，且仅可使用一次")}
         </p>
-        <footer className="site-account-footer">
-          {registering ? "已有账号？" : "还没有账号？"}
-          <button
-            type="button"
-            className="site-account-link"
-            onClick={() => {
-              switchMode(!registering)
-              email.current?.focus()
-            }}
-          >
-            {registering ? "登录" : "注册"}
-          </button>
-        </footer>
       </DialogContent>
     </Dialog>
   )
@@ -611,7 +1056,7 @@ export function DrawerLink({
   return (
     <Link
       href={href}
-      prefetch={href === "/blog" || href === "/docs" ? true : undefined}
+      prefetch
       aria-current={current}
       onNavigate={onNavigate}
       className="site-drawer-link"
