@@ -3,7 +3,7 @@
 Next-web 是 [QT-Hook 桌面应用](https://github.com/KL-Hook/QT-Hook) 的网站，提供使用手册、博客和设备仪表盘。视频下载、音频提取、资源采样和应用使用统计都由桌面端在本机完成；网站只展示已接入设备的数据，不会启动或控制下载任务。
 
 - **使用桌面应用**：[选择安装包](content/docs/features/install.md) · [阅读使用手册](content/docs/index.md) · [查看 GitHub 发行版](https://github.com/KL-Hook/QT-Hook/releases)
-- **开发网站**：[网站开发环境](content/docs/development/web.md) · [项目架构与数据流](content/docs/web/architecture.md) · [技术文档索引](docs/technical/README.md)
+- **开发网站**：[技术栈与网站开发](content/docs/development/stack.md) · [项目架构与数据流](content/docs/web/architecture.md) · [技术文档索引](docs/technical/README.md)
 - **连接看板**：[接入设备](content/docs/monitor/dashboard.md) · [服务端配置与排查](docs/technical/monitor.md)
 
 ## 本地启动

@@ -11,16 +11,16 @@
 
 ## 新增一篇站内文档
 
-以在「开发环境」下增加「macOS」为例：
+以在「开发环境」下增加一篇平台构建页为例：
 
-1. 新建 `content/docs/development/macos.md`，用 `# macOS` 写页标题，随后用 `##` 分节。文档直接读取 Markdown，不使用博客的 YAML 头。
+1. 新建 `content/docs/development/desktop.md`，用 `# 桌面端构建` 写页标题，随后用 `##` 分节。文档直接读取 Markdown，不使用博客的 YAML 头。
 2. 在 [navigation.ts](../lib/site/navigation.ts) 的 `docGroups` 中找到 `folder: "development"`，将原来的 `files` 扩充为下例，保留已有条目。文件名不写 `.md`，值是目录和搜索显示的名称。
 
    ```ts
-   files: { windows: "Windows", linux: "Linux", macos: "macOS" },
+   files: { stack: "技术栈与网站开发", desktop: "桌面端构建" },
    ```
 
-3. 运行 `bun run dev`，直达 `/docs/development/macos`，再从左侧目录和站内搜索分别进入。检查面包屑、章节锚点与滚动高亮。宽度低于 `50rem` 时目录默认收起，展开后仍应能选页；切换专注模式后其他段落应保持可读。
+3. 运行 `bun run dev`，直达 `/docs/development/desktop`，再从左侧目录和站内搜索分别进入。检查面包屑、章节锚点与滚动高亮。宽度低于 `50rem` 时目录默认收起，展开后仍应能选页；切换专注模式后其他段落应保持可读。
 4. 发布前执行 `bun run build`。仅放文件不会生成可访问的页面；反过来，只登记而缺少对应文件会导致读文件失败。改名或删除时同步更新登记项和指向旧地址的链接。
 
 ## 发布一篇带图博客

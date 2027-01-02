@@ -1,32 +1,24 @@
-网站和桌面端分别在各自的仓库检查。桌面端的 [GitHub Actions](https://github.com/KL-Hook/QT-Hook/actions) 有两条工作流，按目标选择：
+CI 只在桌面端仓库 [KL-Hook/QT-Hook](https://github.com/KL-Hook/QT-Hook/actions) 运行，`Next-web` 没有 GitHub Actions，网站检查在本地执行、部署由服务器上的 `deploy.sh` 完成。桌面端有两条工作流：
 
-| 目标 | 触发方式 | 结果 |
+| 工作流 | 触发方式 | 内容与结果 |
 | --- | --- | --- |
-| 检查代码 | 推送到 `main`、向 `main` 提交 PR，或手动运行 `Rust checks` | 格式、前端构建、Clippy 与测试结果 |
-| 试装桌面应用 | 手动运行 `Desktop packages` | 三个平台的 Actions 产物，保留 14 天 |
-| 准备发行版 | 推送与桌面版本匹配的 `v*` 标签 | 检查和打包通过后创建 Release 草稿，需人工公开 |
+| `rust.yml`（Rust checks） | 推送到 `main`、向 `main` 提 PR、手动运行、被发布工作流复用 | Ubuntu 24.04 上的格式、Leptos WASM 前端、Trunk 构建、Clippy 与全工作区测试 |
+| `release.yml`（Desktop packages） | 手动运行；推送 `v*` 标签 | 版本核对 + 三平台打包（产物保留 14 天）；标签触发时再生成 Release 草稿 |
 
-## 检查站点
+两条工作流的第三方 Action 均固定到完整提交 SHA（`checkout`、`rust-cache`、`upload-artifact`、`download-artifact`），`checkout` 还设置 `persist-credentials: false`；工作流权限为最小的 `contents: read`，只有创建草稿的作业临时申请 `contents: write`。
 
-在 `Next-web` 根目录执行：
+## Rust checks 实际步骤
 
-```bash
-bun install --frozen-lockfile && bun run check && bun run build
-```
+`rust.yml` 按以下顺序执行，任一步失败即中断：
 
-`check` 包括 ESLint、路由类型生成、TypeScript、单元测试和 Prettier。生产构建单独执行。如果要验证生产页面，构建后运行 `bun run start`。
+1. 安装 Linux 桌面依赖：`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`librsvg2-dev`、`libxdo-dev`、`libdbus-1-dev`。
+2. 安装稳定版 Rust、`rustfmt`、`clippy` 与 `wasm32-unknown-unknown` 目标；Rust 缓存按默认 key 复用。
+3. `cargo fmt --all -- --check`。
+4. `cargo clippy --locked -p qt-hook-ui --target wasm32-unknown-unknown -- -D warnings`：先检查 Leptos 前端。
+5. 下载官方预编译 Trunk 0.22.3，执行 `trunk build --release --locked` 生成 `dist/`。
+6. `cargo clippy --workspace --locked --all-targets -- -D warnings` 与 `cargo test --workspace --locked`：再检查并测试原生工作空间。
 
-改动博客、搜索接口或 Markdown 处理逻辑后，运行 `bun run dev`，再从同一目录的另一个终端执行：
-
-```bash
-bun run test:content http://localhost:3000
-```
-
-端口以开发服务输出为准。脚本会在本地新增、修改并删除测试文章，只能指向使用这份工作目录的本地测试服务。
-
-## 检查桌面工作空间
-
-`rust.yml` 在 Ubuntu 24.04 使用稳定版 Rust。先按 [Linux](/docs/development/linux)、[Windows](/docs/development/windows) 或 [macOS](/docs/development/macos) 指南安装系统库、Trunk 和 Tauri CLI。以下命令在 `QT-Hook` 根目录执行：
+本地复现同样的检查（系统库与平台打包依赖见[桌面端构建](/docs/development/desktop)）：
 
 ```bash
 rustup component add rustfmt clippy
@@ -38,32 +30,43 @@ cargo clippy --workspace --locked --all-targets -- -D warnings
 cargo test --workspace --locked
 ```
 
-前两项代码检查覆盖格式和 Leptos 的 WebAssembly 目标。Trunk 生成 `dist/` 后再检查原生工作空间。两次 Clippy 都把警告视为错误。
-
 ## 手动试包
 
-`release.yml` 会调用 `rust.yml`，同时核对 `src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 的版本。版本核对通过后，三个目标可与 Rust 检查并行打包；发布草稿仍要求检查和打包全部通过。
+在 Actions 页手动运行 `Desktop packages` 时，`checks` 作业复用 `rust.yml`，`version` 作业核对版本，`bundle` 三个目标只依赖 `version`、与检查并行打包；`draft` 作业仅在标签推送时运行。
 
-| 运行器 | 目标 | Actions 产物 | 发行附件 |
+| 运行器 | 目标 | 产物名 | 安装包 |
 | --- | --- | --- | --- |
 | Ubuntu 24.04 | `x86_64-unknown-linux-gnu` | `packages-linux-x64` | DEB、RPM、AppImage |
 | Windows 2022 | `x86_64-pc-windows-msvc` | `packages-windows-x64` | NSIS EXE、MSI |
 | macOS 15 | `aarch64-apple-darwin` | `packages-macos-arm64` | DMG |
 
-CI 下载与运行器架构相符的官方预编译 Trunk 0.22.3 和 Tauri CLI 2.13.1。以 Ubuntu x64 为例，先按平台指南补齐打包依赖，再运行：
+`version` 作业用 Python 同时读取 `src-tauri/tauri.conf.json` 与 `src-tauri/Cargo.toml`，两者版本必须一致；标签推送时还要求标签严格等于 `v<version>`（当前快照版本见 `tauri.conf.json`，工作区版本为 `0.1.6`）。
+
+打包前 CI 下载与运行器架构相符的预编译 Trunk 0.22.3 与 Tauri CLI 2.13.1，并按操作系统逐个核对内置的 SHA-256（哈希写在工作流里，升级工具版本时必须同步更新）。实际构建命令为：
 
 ```bash
-TRUNK_BUILD_LOCKED=true APPIMAGE_EXTRACT_AND_RUN=1 cargo tauri build --ci --no-sign --target x86_64-unknown-linux-gnu --bundles deb,rpm,appimage -- --locked
+TRUNK_BUILD_LOCKED=true APPIMAGE_EXTRACT_AND_RUN=1 \
+  cargo tauri build --ci --no-sign --target <triple> --bundles <bundles> -- --locked
 ```
 
-检查 `target/x86_64-unknown-linux-gnu/release/bundle/` 下的三个格式目录。手动运行只上传 Actions 产物，请在对应运行记录的 Artifacts 下载，不要到 Releases 寻找测试包。
+产物在 `target/<triple>/release/bundle/` 下，手动运行只上传 Actions Artifacts（保留 14 天），请在对应运行记录下载，不要到 Releases 找测试包。`--no-sign` 表示不做代码签名与公证，打包成功不等于可直接通过系统安全提示。
 
 ## 标签发布与验收
 
 ```pipeline ci-release
 ```
 
-1. 核对两份桌面版本。若均为 `0.1.2`，标签必须严格为 `v0.1.2`。前端包和业务库的版本不是发版依据。
-2. Rust 检查与三个打包目标都成功后，`draft` 核对 6 个安装包。每种预期附件必须恰好有一个；GitHub 自动生成的源码压缩包不计入。若已有同标签的未公开草稿，则上传到该草稿，否则新建草稿。
-3. 在目标系统试装，检查窗口、托盘、任务恢复和资源采样。工作流使用 `--no-sign`，不要把打包成功当作完成平台签名或公证。
-4. 核对附件、版本说明及已知问题，手动公开草稿，再从[公开发行列表](https://github.com/KL-Hook/QT-Hook/releases)确认用户可见的文件。用户升级步骤见[手动更新](/docs/settings/update)。
+1. 核对两份桌面版本一致，标签严格为 `v<version>`（前端包和业务库版本不是发版依据）。
+2. 检查与三个打包目标全部成功后，`draft` 作业下载全部产物，校验 6 个预期附件（DEB、RPM、AppImage、EXE、MSI、DMG）每种**恰好一个**，GitHub 自动生成的源码压缩包不计入；已有同标签草稿则上传，否则用 `--generate-notes` 新建草稿。
+3. 在目标系统试装，检查窗口、托盘、任务恢复和资源采样；macOS 还需验证未签名应用的打开方式。
+4. 核对附件、版本说明与已知问题，手动公开草稿，再从[公开发行列表](https://github.com/KL-Hook/QT-Hook/releases)确认用户可见文件。用户升级步骤见[更新与数据隐私](/docs/settings/data)。
+
+## 网站侧检查
+
+`Next-web` 没有 CI，提交前在本地执行：
+
+```bash
+bun install --frozen-lockfile && bun run check && bun run build
+```
+
+`check` 串联 ESLint、路由类型生成、TypeScript、43 个 Bun 测试与 Prettier；生产构建单独执行。改动博客、搜索接口或 Markdown 处理后，另开终端运行 `bun run test:content http://localhost:3000`（脚本会临时创建、修改并删除测试文章，只能指向本地 dev 服务）。服务器部署流程、CDN 刷新与健康检查见[部署与运维](/docs/delivery/deployment)。

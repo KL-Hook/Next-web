@@ -1,4 +1,14 @@
-QT-Hook 以本机运行为主：下载、监控和应用统计数据默认只存当前电脑，只有主动开启「上传共享」并配对后，最新样本才会发送到已配置的私有看板。
+QT-Hook 以本机运行为主：下载、监控和应用统计数据默认只存当前电脑，只有主动开启「上传共享」并配对后，最新样本才会发送到已配置的远程看板。应用与下载引擎采用手动更新，三者版本互不绑定。
+
+## 升级应用
+
+1. 在 [QT-Hook Releases](https://github.com/KL-Hook/QT-Hook/releases) 找正式版（Pre-release 为测试版），阅读变更说明。
+2. 展开 Assets，按[系统与架构](/docs/features/install)选择安装包；Source code 不能直接安装。
+3. 没有对应附件时等待发布——Git 标签不等于安装包已公开。
+
+安装前等下载/合并任务结束并记下保存目录；若开启了关闭最小化，先从[托盘](/docs/settings/language)退出再安装。AppImage 需关闭运行中的旧版本、替换新文件并检查启动快捷方式。重装后确认保存目录与队列状态，再手动开始下载。
+
+下载引擎（yt-dlp、FFmpeg）的安装与更新见[yt-dlp 与 FFmpeg](/docs/dependencies/tools)。遇到问题在 [Issues](https://github.com/KL-Hook/QT-Hook/issues) 附上系统、架构、安装包文件名与复现步骤，不要上传 Cookie 或看板凭据。
 
 ## 本机数据
 
@@ -44,7 +54,7 @@ Windows/macOS 使用各自的配置与数据目录，可在「设置 → 概览�
 
 - **备份**：退出应用后复制 `settings.json`；`dashboard.json`、`download-auth.json` 含凭据，不建议随备份公开。
 - **换电脑**：重装应用与工具、按需复制成品；在新设备重新登录网站并单独配对看板，不要复制凭据。
-- **彻底退出**：关窗可能只是隐藏到托盘，先从[托盘菜单](/docs/settings/startup)退出再操作数据文件。
+- **彻底退出**：关窗可能只是隐藏到托盘，先从[托盘菜单](/docs/settings/language)退出再操作数据文件。
 - **Cookie 安全**：等同登录凭据，不要放进截图、日志、仓库或反馈；怀疑泄露立刻到对应网站注销会话。
 
 各文件字段与服务端数据库表结构见[本地数据模型](/docs/internals/data-model)。

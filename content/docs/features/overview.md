@@ -17,7 +17,7 @@
 
 ## 下载第一个视频
 
-1. 「依赖」页确认 [yt-dlp](/docs/dependencies/yt-dlp) 与 [FFmpeg](/docs/dependencies/ffmpeg) 显示「使用中」。
+1. 「依赖」页确认 [yt-dlp](/docs/dependencies/tools) 与 [FFmpeg](/docs/dependencies/tools) 显示「使用中」。
 2. 「下载 → 下载设置」选择保存目录并保存；需要登录的内容先配 [Cookie](/docs/download/cookie)。
 3. 选择「视频」（MP4/MKV）或「音频」（MP3/M4A/Opus）与画质，粘贴链接点「添加」；列表类内容在选集窗口勾选。
 4. 点右下角「开始下载」；「等待中」表示已入队未开始。完成后在「已完成」点「打开文件夹」。
@@ -40,4 +40,4 @@
 
 ## 常用设置
 
-左下角「设置」中可调整[语言与配色](/docs/settings/language)、[启动与托盘](/docs/settings/startup)、[代理](/docs/settings/proxy)；升级按[手动更新指南](/docs/settings/update)。「设置 → 概览」可查看运行平台、配置文件与数据目录路径，以及「关闭窗口时」是隐藏到托盘还是退出应用；文件用途与隐私说明见[数据与隐私](/docs/settings/data)。
+左下角「设置」中可调整[语言与配色](/docs/settings/language)、[启动与托盘](/docs/settings/language)、[代理](/docs/settings/proxy)；升级按[手动更新指南](/docs/settings/data)。「设置 → 概览」可查看运行平台、配置文件与数据目录路径，以及「关闭窗口时」是隐藏到托盘还是退出应用；文件用途与隐私说明见[数据与隐私](/docs/settings/data)。

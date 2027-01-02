@@ -9,7 +9,7 @@
 | 通用解析 | 其他 yt-dlp 支持的网站 | 单条链接交 yt-dlp，解析出哪些档位就展示哪些 |
 | 通用列表 | 其他网站的播放列表/多视频页 | 通过 yt-dlp 列表接口读取并弹出选集窗口 |
 
-支持站点以当前安装的 yt-dlp 版本和[官方支持列表](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)为准；应用不内置静态名单，更新 yt-dlp 即可获得新支持或修复，见 [yt-dlp 依赖](/docs/dependencies/yt-dlp)。
+支持站点以当前安装的 yt-dlp 版本和[官方支持列表](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md)为准；应用不内置静态名单，更新 yt-dlp 即可获得新支持或修复，见 [yt-dlp 依赖](/docs/dependencies/tools)。
 
 ## 2. 添加链接
 
@@ -29,7 +29,7 @@
 | 需要登录/Cookie | 内容仅登录用户可见 | 配置[浏览器 Cookie 或 Cookie 文件](/docs/download/cookie) |
 | 只有默认画质 | 仅提供合并流，或未登录不返回高清 | 登录后重新获取清晰度，或选「最佳画质」 |
 | 播放列表为空 | 列表需登录、已删除或无可下载条目 | 核对账号权限与链接类型，检查网络和[代理](/docs/settings/proxy) |
-| 合并不成功 | 缺 FFmpeg 或磁盘空间不足 | 在[依赖](/docs/dependencies/ffmpeg)确认 FFmpeg，清理保存目录 |
+| 合并不成功 | 缺 FFmpeg 或磁盘空间不足 | 在[依赖](/docs/dependencies/tools)确认 FFmpeg，清理保存目录 |
 
 ## 4. 网站支持度判断
 

@@ -79,6 +79,10 @@ export function Reader({
   const { override, setOverride, openGroup, setOpenGroup } =
     useContext(DirectoryContext)
   const [focus, setFocus] = useState(false)
+  const [toc, setToc] = useState<{ id: string; label: string; level: 2 | 3 }[]>(
+    []
+  )
+  const [activeId, setActiveId] = useState<string | null>(null)
   const expanded = override?.wide === wide ? override.open : wide
   const mobileOpen = !wide && expanded
   const reading = useRef<HTMLDivElement>(null)
@@ -109,6 +113,22 @@ export function Reader({
     if (!container) return
     const sections = Array.from(
       container.querySelectorAll<HTMLElement>("[data-reading-section]")
+    )
+    setToc(
+      sections
+        .map((section) => {
+          const heading = section.querySelector("h2, h3")
+          if (!heading || !section.dataset.readingSection) return null
+          return {
+            id: section.dataset.readingSection,
+            label: heading.textContent?.trim() ?? "",
+            level: heading.tagName === "H3" ? 3 : 2,
+          }
+        })
+        .filter(
+          (item): item is { id: string; label: string; level: 2 | 3 } =>
+            item !== null
+        )
     )
     let previous = container.querySelector<HTMLElement>(
       "[data-reading-section][data-active]"
@@ -141,6 +161,7 @@ export function Reader({
       previous?.removeAttribute("data-active")
       current?.setAttribute("data-active", "")
       previous = current
+      setActiveId(current?.dataset.readingSection ?? null)
     }
     function schedule() {
       if (!pending) pending = requestAnimationFrame(update)
@@ -174,6 +195,7 @@ export function Reader({
       className="docs-shell site-card"
       data-expanded={expanded || undefined}
       data-focus={focus || undefined}
+      data-toc={toc.length ? "" : undefined}
     >
       {mobileOpen && (
         <div
@@ -214,9 +236,11 @@ export function Reader({
           >
             {docPages.index.label}
           </Link>
-          {docSections.map((sectionLabel) => (
+          {docSections.map((sectionLabel, sectionIndex) => (
             <div key={sectionLabel} className="docs-outline-section-group">
-              <p className="docs-outline-section">{sectionLabel}</p>
+              {sectionIndex > 0 && (
+                <p className="docs-outline-section">{sectionLabel}</p>
+              )}
               {docGroups
                 .filter((group) => group.section === sectionLabel)
                 .map(({ label, folder: groupId, pages }) => {
@@ -359,6 +383,28 @@ export function Reader({
           </article>
         </div>
       </div>
+      {toc.length > 0 && (
+        <aside className="docs-toc" aria-label="本页大纲">
+          <p className="docs-toc-title">本页大纲</p>
+          <nav>
+            {toc.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={
+                  item.level === 3
+                    ? "docs-toc-link docs-toc-h3"
+                    : "docs-toc-link"
+                }
+                data-active={activeId === item.id ? "" : undefined}
+                aria-current={activeId === item.id ? "true" : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </aside>
+      )}
     </div>
   )
 }

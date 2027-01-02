@@ -1,5 +1,55 @@
 QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文档、博客和仪表盘；`QT-Hook` 用 Rust、Tauri 2 和 Leptos 提供下载、监控和设置窗口。只阅读文档不需要桌面端，只运行桌面端也不需要启动网站。两端在监控功能上交换数据，不共享界面运行时。
 
+## 网站本地开发
+
+本页搭建的是 `Next-web` 网站。只阅读手册、写博客或开发页面时，不需要 Rust、下载工具或数据库服务；要在网页查看本机电脑，再按文末联调。项目使用 Bun 管理依赖与脚本（本机复现参考 Node.js 26.14.0、Bun 1.4.5，非最低版本声明）。
+
+### 启动
+
+在含 `package.json`、`bun.lock`、`app/` 的 `Next-web` 根目录：
+
+```bash
+bun install --frozen-lockfile
+bun run dev
+```
+
+锁文件与清单不一致时先核对两者是否来自同一次提交，不要删除锁文件。默认地址 `http://localhost:3000`，端口冲突以终端输出为准。验证搜索接口：
+
+```bash
+curl -fsS http://localhost:3000/api/blog-search
+```
+
+返回 JSON 数组即正常；打开 [文档](/docs) 按 `Ctrl/⌘+K` 可搜索。未接入桌面端时看板无设备是正常的。
+
+### 服务端环境变量
+
+在根目录 `.env.local` 配置，修改后重启。普通内容站可全部跳过；不要加 `NEXT_PUBLIC_` 前缀，也不要提交密钥、数据库或配置截图。
+
+| 变量 | 作用 | 不配置时 |
+| --- | --- | --- |
+| `GITHUB_TOKEN`、`GITHUB_TOKENS` | GitHub 贡献数据凭据（多个用空白/逗号/分号分隔） | 在线数据受限，回退本地快照 |
+| `QT_DASHBOARD_SECRET` | 看板与账号令牌的服务端哈希密钥 | 私有看板与账号服务不可用 |
+| `QT_DASHBOARD_DB` | SQLite 数据库文件绝对路径 | 不能持久化远程设备与账号 |
+| `RESEND_API_KEY` | 验证码与密码重置邮件（`re_` 开头） | 发信接口 503，其他功能不受影响 |
+| `RESEND_FROM` | 可选发件人，默认 `QT-Hook <noreply@hook.top>` | 使用默认地址 |
+| `SITE_URL` | 可选；重置邮件链接的站点根地址 | 按 `X-Forwarded-Proto`/`Host` 推导，兜底 `https://hook.top` |
+
+`QT_DASHBOARD_SECRET` 去掉首尾空白后至少 24 字符、至少 10 种不同字符、最长 512，可用 `openssl rand -hex 32` 生成。数据库路径放在进程有写权限的持久目录，不能放进 `public/`。
+
+### 联调路径
+
+- **同机开发**：同一系统用户运行桌面端与网站开发服务，桌面端开启监控与「本地直连」，浏览器打开 `/dashboard`，无需远程变量。
+- **远程共享**：配置看板两个变量，确认 SQLite 可写、SSE 可持续推送；在网页登录后生成配对码，桌面端填写站点根地址配对，见 [Web 仪表盘](/docs/monitor/dashboard)。
+
+### 提交前检查
+
+```bash
+bun run check
+bun run test:content http://localhost:3000
+```
+
+`check` 含 ESLint、类型生成与检查、Bun 测试、Prettier，不含内容冒烟与生产构建。`test:content` 需本地 dev 服务，会临时创建、修改并删除测试文章，**不要指向线上站点**。发布前停掉 dev 服务后执行 `bun run build`、`bun run start`（`start` 使用生产构建，不启用本地直连）。新增手册路由需在 `lib/site/navigation.ts` 登记并重新构建。页面 404、搜索滞后或看板无数据时按[常见问题](/docs/web/troubleshooting)排查；生产部署见[部署与运维](/docs/delivery/deployment)。
+
 ## 怎样读版本和使用范围
 
 - **锁定版本**：网站按 `package.json` 和 `bun.lock` 核对，桌面端按根 `Cargo.toml`、`src-tauri/Cargo.toml`、各业务包清单 和 `Cargo.lock` 核对。下表列网站直接依赖，不展开整棵传递依赖树。版本是当前仓库快照，不是上游最新版本。
@@ -82,7 +132,7 @@ QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文�
 
 `cargo tauri dev` 通过 `beforeDevCommand` 启动 Trunk，开发端口为 1420。`cargo tauri build` 先执行 `trunk build --release`，再将 `dist/` 资源打入桌面应用。网站的 Bun 依赖不参与这个过程。
 
-构建环境按系统选择 [Windows](/docs/development/windows)、[Linux](/docs/development/linux) 或 [macOS](/docs/development/macos)。工作流固定 Trunk 0.22.3 和 Tauri CLI 2.13.1，CLI 版本不等同于 Rust 库版本。桌面发布版本取自 `src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml`，详见[持续交付](/docs/delivery/ci)。
+构建环境按系统选择[桌面端构建](/docs/development/desktop)。工作流固定 Trunk 0.22.3 和 Tauri CLI 2.13.1，CLI 版本不等同于 Rust 库版本。桌面发布版本取自 `src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml`，详见[持续交付](/docs/delivery/ci)。
 
 ## 下载与系统集成：按功能启用
 
@@ -90,8 +140,8 @@ QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文�
 
 | 外部技术 | 使用条件与适配理由 |
 | --- | --- |
-| [yt-dlp 媒体提取器](/docs/dependencies/yt-dlp) | 由下载服务启动子进程处理媒体解析和下载，托管来源为 `yt-dlp/yt-dlp`。`download/src/bilibili/` 另有站点专用解析，不能把所有预览都归给外部进程。 |
-| [FFmpeg 媒体处理与 ffprobe 探测](/docs/dependencies/ffmpeg) | `ffmpeg` 负责音视频合并等后处理，`ffprobe` 读取媒体信息。托管来源为 `FFmpeg-Builds/FFmpeg-Builds`，安装时检查配套工具，避免只找到其中一个。 |
+| [yt-dlp 媒体提取器](/docs/dependencies/tools) | 由下载服务启动子进程处理媒体解析和下载，托管来源为 `yt-dlp/yt-dlp`。`download/src/bilibili/` 另有站点专用解析，不能把所有预览都归给外部进程。 |
+| [FFmpeg 媒体处理与 ffprobe 探测](/docs/dependencies/tools) | `ffmpeg` 负责音视频合并等后处理，`ffprobe` 读取媒体信息。托管来源为 `FFmpeg-Builds/FFmpeg-Builds`，安装时检查配套工具，避免只找到其中一个。 |
 | Node.js 脚本运行时 | `download/src/lib.rs` 的 `apply_site_args` 对 YouTube 地址传入 `--js-runtimes node`。这是下载工具的外部运行环境，不是启动桌面应用的前提，也不继承网站建议版本。 |
 | curl 网络工具与 tar 归档工具 | `download/src/proxy.rs`、`release.rs` 和 `managed.rs` 的外部请求或解包路径会用到，版本随系统；与应用内 `reqwest` 客户端分开核对。 |
 | 电源管理与通知 | `desktop/src/power.rs` 按平台调用 Linux 的 `systemd-inhibit`、`notify-send`，macOS 的 `caffeinate`、`osascript` 或 Windows PowerShell，复用系统防休眠和通知能力。 |
@@ -100,7 +150,7 @@ QT-Hook 有两个可以独立运行的应用。`Next-web` 用 Next.js 提供文�
 
 **本机直连**需要桌面端（调试版或正式版）和本机 Next-web 开发服务。Windows 使用命名管道，Linux 和 macOS 使用 Unix Domain Socket（本地域套接字），网站 `lib/monitor/socket.ts` 通过 Node.js 内置 `node:net` 连接。浏览器用 EventSource（事件流客户端）订阅 `/api/monitor/stream` 的 SSE（服务端发送事件），无需直接访问系统套接字。跨设备或生产站点请用上传共享。
 
-**远程看板**默认关闭。站点配置 `QT_DASHBOARD_SECRET` 和指向持久化数据库的绝对路径 `QT_DASHBOARD_DB` 后，浏览器无需登录即可查看设备和生成配对码，桌面端配对后通过 HTTPS 上传 JSON。`app/api/dashboard/` 处理接口，`lib/monitor/remote-store.ts` 按运行时选用 `node:sqlite` 或 `bun:sqlite`。SQLite 是嵌入式数据库，版本随运行时，不是独立 npm 包或额外数据库服务。远程流用 Fetch 读取响应，应用使用统计还需单独开启。详见[仪表盘](/docs/monitor/dashboard)。
+**远程看板**默认关闭。站点配置 `QT_DASHBOARD_SECRET` 和指向持久化数据库的绝对路径 `QT_DASHBOARD_DB` 后，浏览器可公开查看设备与 SSE 流，生成配对码需登录账号，桌面端配对后通过 HTTPS 上传 JSON。`app/api/dashboard/` 处理接口，`lib/monitor/remote-store.ts` 按运行时选用 `node:sqlite` 或 `bun:sqlite`。SQLite 是嵌入式数据库，版本随运行时，不是独立 npm 包或额外数据库服务。远程流用 Fetch 读取响应，应用使用统计还需单独开启。详见[仪表盘](/docs/monitor/dashboard)。
 
 **GitHub 集成**：网站在服务端查询贡献日历，在线数据不可用时可回退到本地快照。桌面应用的[发行列表](https://github.com/KL-Hook/QT-Hook/releases)与 yt-dlp、FFmpeg 的发布源相互独立。
 

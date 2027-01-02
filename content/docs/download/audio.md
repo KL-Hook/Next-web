@@ -2,7 +2,7 @@
 
 ## 提取步骤
 
-1. 确认「依赖」中 [FFmpeg](/docs/dependencies/ffmpeg) 与 [yt-dlp](/docs/dependencies/yt-dlp) 均显示「使用中」。
+1. 确认「依赖」中 [FFmpeg](/docs/dependencies/tools) 与 [yt-dlp](/docs/dependencies/tools) 均显示「使用中」。
 2. 在「下载」顶部把输出类型切到「音频」，选择 MP3、M4A 或 Opus。
 3. 粘贴有权保存的链接点「添加」；需要登录的内容先配置 [Cookie](/docs/download/cookie)。
 4. 点「开始下载」。下载与转码共用进度条，完成后在「已完成」点「打开文件夹」。

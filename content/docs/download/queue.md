@@ -1,4 +1,4 @@
-在「下载」中粘贴 HTTP/HTTPS 链接即可添加任务；只下载自己发布或已获授权的内容。首次使用先在「依赖」确认 [yt-dlp](/docs/dependencies/yt-dlp) 可用，合并音视频或转换音频还需要 [FFmpeg](/docs/dependencies/ffmpeg)。
+在「下载」中粘贴 HTTP/HTTPS 链接即可添加任务；只下载自己发布或已获授权的内容。首次使用先在「依赖」确认 [yt-dlp](/docs/dependencies/tools) 可用，合并音视频或转换音频还需要 [FFmpeg](/docs/dependencies/tools)。
 
 ![从粘贴链接到成品文件的处理流程](/images/docs/diagrams/download-flow.svg)
 
@@ -46,7 +46,7 @@
 | 重启后任务 | 任务列表会恢复但不自动开跑：等待/中断任务回「等待中」，单项暂停需「恢复」；已完成和失败记录不重跑。能否断点续传取决于源站与临时文件 |
 | 提示无法读取/保存任务 | 原文件保留、本次任务不保存；检查磁盘空间与写入权限 |
 
-需要后台下载时先确认[关闭窗口行为](/docs/settings/startup)。
+需要后台下载时先确认[关闭窗口行为](/docs/settings/language)。
 
 ---
 

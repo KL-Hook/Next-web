@@ -1,10 +1,12 @@
-QT-Hook 包含一个桌面应用和一个网站：桌面端负责视频下载、资源监控与应用使用统计；网站用于查阅手册、浏览博客，以及在浏览器查看已接入设备的监控数据。第一次使用可以先按身份选择入口。
+QT-Hook 是本地优先的视频下载与系统监控工具：桌面端（Rust + Tauri 2 + Leptos）在本机完成下载、资源采样与应用时长统计；本站提供手册、博客，以及可公开查看的监控看板。数据默认只存本机，主动配对后才上报。
 
 ## 第一次使用
 
-[安装桌面应用](/docs/features/install)后，可以直接在本机开始。下载视频时，先在「依赖」确认 yt-dlp 和 FFmpeg 可用，再到「下载」添加链接、选择格式并点击「开始下载」。只想看电脑负载，直接在「资源」启用监控即可。
+1. [安装桌面应用](/docs/features/install)，首次启动后在「依赖」确认 yt-dlp 与 FFmpeg 显示「使用中」。
+2. 在「下载」粘贴视频链接，选择格式与画质后加入队列，点「开始下载」；具体站点见 [Bilibili](/docs/download/bilibili)、[YouTube](/docs/download/youtube)、[X](/docs/download/x)。
+3. 只想看电脑负载，直接在「资源」启用监控；应用时长统计需在「应用」页单独开启。
 
-想从浏览器查看设备？同一台电脑开发调试可用本地直连；跨设备查看需要在「设置 → 看板连接」填写站点地址和一次性配对码。两种方式都不会把下载队列交给网页控制。
+需要在浏览器查看设备时：同一台电脑开发调试可用[本地直连](/docs/monitor/dashboard)；跨设备先在页头登录账号，再于「设置 → 看板连接」生成一次性配对码，桌面端填入站点根地址完成配对，也可点「在 QT-Hook 中打开并配对」走深链。看板数据公开只读，只有生成配对码绑定设备需要登录；下载队列始终由桌面端管理，网页不能控制。
 
 ## 我该怎么开始
 
@@ -13,10 +15,10 @@ QT-Hook 包含一个桌面应用和一个网站：桌面端负责视频下载、
 | 安装并打开桌面应用 | [安装桌面应用](/docs/features/install) → [功能总览](/docs/features/overview) |
 | 下载视频或提取音频 | [下载队列](/docs/download/queue) → [Bilibili](/docs/download/bilibili)、[YouTube](/docs/download/youtube)、[X](/docs/download/x)、[音频提取](/docs/download/audio) |
 | 下载其他网站的链接 | [支持的网站](/docs/download/sites) |
-| 安装或切换 yt-dlp、FFmpeg | [yt-dlp](/docs/dependencies/yt-dlp)、[FFmpeg](/docs/dependencies/ffmpeg) |
+| 安装或切换 yt-dlp、FFmpeg | [yt-dlp 与 FFmpeg](/docs/dependencies/tools) |
 | 查看电脑负载与应用时长 | [桌面端监控](/docs/monitor/desktop) → [Web 仪表盘](/docs/monitor/dashboard) |
-| 离线查看电脑数据或了解隐私 | [数据与隐私](/docs/settings/data) |
-| 参与开发或部署网站 | [技术栈与版本](/docs/development/stack) → [网站开发环境](/docs/development/web) |
+| 离线查看电脑数据或了解隐私 | [更新与数据隐私](/docs/settings/data) |
+| 参与开发或部署网站 | [技术栈与网站开发](/docs/development/stack) → [桌面端构建](/docs/development/desktop) |
 | 遇到问题先自查 | [常见问题排查](/docs/web/troubleshooting) |
 
 ## 使用手册
@@ -24,12 +26,12 @@ QT-Hook 包含一个桌面应用和一个网站：桌面端负责视频下载、
 - **开始使用**：[功能总览](/docs/features/overview)、[安装桌面应用](/docs/features/install)
 - **下载**：[下载队列](/docs/download/queue)、[Bilibili 下载](/docs/download/bilibili)、[YouTube 下载](/docs/download/youtube)、[X 下载](/docs/download/x)、[音频提取](/docs/download/audio)、[支持的网站](/docs/download/sites)、[Cookie](/docs/download/cookie)
 - **资源与设备**：[桌面端监控](/docs/monitor/desktop)、[Web 仪表盘](/docs/monitor/dashboard)
-- **设置**：[语言](/docs/settings/language)、[启动与托盘](/docs/settings/startup)、[网络代理](/docs/settings/proxy)、[更新](/docs/settings/update)、[数据与隐私](/docs/settings/data)
-- **依赖工具**：[yt-dlp](/docs/dependencies/yt-dlp)、[FFmpeg](/docs/dependencies/ffmpeg)
+- **设置**：[语言、启动与托盘](/docs/settings/language)、[网络代理](/docs/settings/proxy)、[更新与数据隐私](/docs/settings/data)
+- **依赖工具**：[yt-dlp 与 FFmpeg](/docs/dependencies/tools)
 
 ## 开发文档
 
-- **开发环境**：[技术栈与版本](/docs/development/stack)、[网站开发环境](/docs/development/web)、[Windows](/docs/development/windows)、[Linux](/docs/development/linux)、[macOS](/docs/development/macos)
+- **开发环境**：[技术栈与网站开发](/docs/development/stack)、[桌面端构建](/docs/development/desktop)
 - **子系统机制**：[桌面端架构](/docs/internals/desktop-architecture)、[Tauri 命令契约](/docs/internals/desktop-commands)、[本地数据模型](/docs/internals/data-model)、[Cookie 认证机制](/docs/internals/download-auth)、[B 站接口与解析](/docs/internals/bilibili-api)
 - **持续交付**：[CI](/docs/delivery/ci)、[部署与运维](/docs/delivery/deployment)
 - **站点与接口**：[站点与工作台](/docs/web/site)、[项目架构与数据流](/docs/web/architecture)、[API 接口参考](/docs/web/api)、[常见问题排查](/docs/web/troubleshooting)

@@ -18,7 +18,7 @@
 
 ## 启动和本机联调
 
-按 [Windows](../../content/docs/development/windows.md)、[Linux](../../content/docs/development/linux.md) 或 [macOS](../../content/docs/development/macos.md) 指南准备工具链。桌面仓库根目录运行 `cargo tauri dev`，Tauri 启动 Trunk 并加载 1420 端口。单独打开前端页面不能验证原生调用。
+按 [Windows / Linux / macOS 桌面端构建](../../content/docs/development/desktop.md) 指南准备工具链。桌面仓库根目录运行 `cargo tauri dev`，Tauri 启动 Trunk 并加载 1420 端口。单独打开前端页面不能验证原生调用。
 
 在同一用户的另一个终端进入 Next-web，执行 `bun run dev`。桌面端开启资源监控并在「设置 → 看板连接」打开本地直连。
 访问 `http://localhost:3000/dashboard`，端口以实际输出为准。数据按以下顺序流动：
@@ -36,7 +36,7 @@ Windows 下请在原生终端运行 Next-web，WSL 中的服务会尝试连接 U
 - `QT_DASHBOARD_SECRET` 是服务端哈希密钥。可用 `openssl rand -hex 32` 生成，在服务端安全保存，不放进 `NEXT_PUBLIC_` 变量或桌面配置。
 - `QT_DASHBOARD_DB` 必须是持久化 SQLite 文件的绝对路径。放在公开目录之外，限制服务账号之外的访问，确保父目录可写。`lib/monitor/remote-store.ts` 按运行时加载 SQLite。
 
-使用 HTTPS 站点根地址；本机调试可使用 HTTP。在 `/dashboard` 无需登录即可查看设备，选择「添加设备 → 远程设备」即可生成一次性配对码。桌面端打开「上传共享」，填写站点根地址和配对码。桌面通过 `POST /api/dashboard/pair` 建立会话，随后向 `POST /api/dashboard/report` 上报。浏览器通过 `/api/dashboard/stream` 查看设备列表和详情，不直接连接远程桌面。
+使用 HTTPS 站点根地址；本机调试可使用 HTTP。在 `/dashboard` 无需登录即可查看设备，生成配对码前需先登录网站账号；桌面端打开「上传共享」，填写站点根地址和配对码。桌面通过 `POST /api/dashboard/pair` 建立会话，随后向 `POST /api/dashboard/report` 上报。浏览器通过 `/api/dashboard/stream` 查看设备列表和详情，不直接连接远程桌面。
 
 桌面端在本地数据目录的 `dashboard.json` 保存配对会话及共享开关，启动时尝试恢复。上报收到 401 时清除失效配对，403 时停止共享但保留配对。关闭上传不会删除已上报的数据。桌面端可凭设备令牌自行解绑。共享内容包括设备信息、资源指标及可选的应用时长汇总；下载队列和 Cookie 不属于看板数据。
 

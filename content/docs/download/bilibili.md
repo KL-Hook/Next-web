@@ -1,4 +1,4 @@
-只下载自己发布或已获授权的内容。下载前在「依赖」确认 [yt-dlp](/docs/dependencies/yt-dlp) 可用；高清视频的画面与声音通常分离，合并和音频转换还需要 [FFmpeg](/docs/dependencies/ffmpeg)。
+只下载自己发布或已获授权的内容。下载前在「依赖」确认 [yt-dlp](/docs/dependencies/tools) 可用；高清视频的画面与声音通常分离，合并和音频转换还需要 [FFmpeg](/docs/dependencies/tools)。
 
 ## 1. 添加下载
 

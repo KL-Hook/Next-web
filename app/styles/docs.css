@@ -50,15 +50,15 @@
 .docs-outline-section {
   padding: 0.35rem 0.65rem 0.3rem;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 650;
   letter-spacing: 0.08em;
 }
 .docs-outline-item {
   display: block;
   border-radius: 0.4rem;
-  padding: 0.55rem 0.65rem;
-  font-size: 0.875rem;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 .docs-outline-item:hover,
@@ -108,12 +108,12 @@
 .docs-toolbar {
   position: relative;
   display: flex;
-  min-height: 2.75rem;
+  min-height: 3rem;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0.6rem;
+  padding: 0.4rem 0.7rem;
   border-bottom: 1px solid var(--border);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .docs-progress {
   position: absolute;
@@ -138,16 +138,26 @@
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block-start: 1rem;
-  margin: 0.55rem;
+  margin: 0.75rem;
   border: 1px solid var(--border);
   border-radius: 0.65rem;
   background: color-mix(in oklch, var(--background) 76%, transparent);
 }
 .docs-article {
-  width: min(100%, 47rem);
+  width: min(100%, 50rem);
   margin-inline: auto;
-  padding: clamp(0.9rem, 4vw, 2.75rem);
-  padding-block-end: clamp(1.2rem, 4vw, 2.25rem);
+  padding: clamp(1.1rem, 4vw, 3rem);
+  padding-block-end: clamp(1.3rem, 4vw, 2.5rem);
+}
+.docs-article.markdown {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+.docs-article h2 {
+  font-size: 1.6rem;
+}
+.docs-article h3 {
+  font-size: 1.28rem;
 }
 .docs-article a[href] {
   @apply text-blue-700 dark:text-blue-300;
@@ -188,10 +198,10 @@
 }
 .docs-pager-link span {
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 .docs-pager-link strong {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -204,6 +214,57 @@
 }
 .docs-shell[data-focus] [data-reading-section][data-active] {
   color: var(--foreground);
+}
+.docs-toc {
+  display: none;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 0.7rem;
+  background: var(--sidebar);
+  border-inline-start: 1px solid var(--sidebar-border);
+}
+.docs-shell[data-focus] .docs-toc {
+  display: none;
+}
+.docs-toc-title {
+  padding: 0.2rem 0.55rem 0.6rem;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+.docs-toc-link {
+  display: block;
+  padding: 0.36rem 0.55rem;
+  border-radius: 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.docs-toc-link:hover {
+  color: var(--foreground);
+}
+.docs-toc-link[data-active] {
+  color: var(--foreground);
+  background: var(--accent);
+  font-weight: 600;
+}
+.docs-toc-h3 {
+  padding-inline-start: 1.15rem;
+  font-size: 0.8rem;
+}
+@media (width >= 75rem) {
+  .docs-shell[data-toc]:not([data-focus]) {
+    grid-template-columns: 0 minmax(0, 1fr) 13.5rem;
+  }
+  .docs-shell[data-expanded][data-toc]:not([data-focus]) {
+    grid-template-columns: min(34vw, 16rem) minmax(0, 1fr) 13.5rem;
+  }
+  .docs-toc {
+    display: block;
+  }
 }
 @media (width < 40rem) {
   .docs-pager {
