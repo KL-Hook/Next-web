@@ -134,7 +134,13 @@ export async function readMessages(
           .filter((line) => line.startsWith("data:"))
           .map((line) => line.slice(5))
           .join("\n")
-        if (data) receive(JSON.parse(data).devices)
+        if (data) {
+          try {
+            receive(JSON.parse(data).devices)
+          } catch {
+            // 单帧损坏不应中断整条 SSE，下一帧到达后会自动恢复。
+          }
+        }
       }
     }
   } finally {

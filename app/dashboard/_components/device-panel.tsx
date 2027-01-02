@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import KeyReveal from "@/components/react-bits/key-reveal"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import {
   type Entry,
   localEntry,
@@ -269,6 +270,21 @@ export default function DevicePanel({
                           className="max-w-full"
                         />
                       </div>
+                      <div className="mt-3 flex flex-col items-center gap-1.5">
+                        <a
+                          href={pairDeepLink(window.location.origin, code)}
+                          className={cn(
+                            buttonVariants({ size: "sm" }),
+                            "w-full max-w-[26rem]"
+                          )}
+                        >
+                          在 QT-Hook 中打开并配对
+                        </a>
+                        <p className="text-center text-[11px] leading-4 text-muted-foreground">
+                          需要支持一键配对的新版桌面端；未更新时可复制配对码，在「看板连接
+                          → 上传共享」中手动填写。
+                        </p>
+                      </div>
                     </div>
                   ) : (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -322,6 +338,11 @@ export default function DevicePanel({
 
 // 与 remote-store.issue 的有效期保持一致，接口仅返回配对码。
 const pairingCodeLifetimeMs = 300_000
+
+// 桌面端注册的自定义协议：qt-hook://pair?url=<站点>&code=<一次性码>。
+function pairDeepLink(origin: string, code: string) {
+  return `qt-hook://pair?url=${encodeURIComponent(origin)}&code=${encodeURIComponent(code)}`
+}
 
 export function AddGuide({
   kind,

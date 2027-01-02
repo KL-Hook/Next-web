@@ -51,19 +51,15 @@ const uuid = (id: unknown): id is string =>
     id
   )
 
-function validSecret(value: string | undefined): value is string {
-  return (
-    !!value &&
-    value.trim().length >= 24 &&
-    value.length <= 512 &&
-    new Set(value.trim()).size >= 10
-  )
+function validSecret(value: string): boolean {
+  return value.length >= 24 && value.length <= 512 && new Set(value).size >= 10
 }
 
 function config() {
-  const secret = process.env.QT_DASHBOARD_SECRET
+  // 与文档一致：校验和 HMAC 都使用去除首尾空白后的值。
+  const secret = process.env.QT_DASHBOARD_SECRET?.trim()
   const path = process.env.QT_DASHBOARD_DB
-  if (!path || !isAbsolute(path) || !validSecret(secret)) return
+  if (!path || !isAbsolute(path) || !secret || !validSecret(secret)) return
   return { secret, path }
 }
 
