@@ -57,6 +57,22 @@ export async function currentUser(): Promise<AuthUser | null> {
   return db.userForToken(token)
 }
 
+// 供非 next/headers 上下文（如路由工厂与单元测试）直接从请求头校验会话。
+export function sessionUserFromRequest(request: Request): AuthUser | null {
+  const db = store()
+  if (!db) return null
+  const header = request.headers.get("cookie")
+  if (!header) return null
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=")
+    if (index < 0) continue
+    if (part.slice(0, index).trim() !== SESSION_COOKIE) continue
+    const token = part.slice(index + 1).trim()
+    return token ? db.userForToken(token) : null
+  }
+  return null
+}
+
 export async function logout() {
   const db = store()
   const token = (await cookies()).get(SESSION_COOKIE)?.value

@@ -500,6 +500,14 @@ export function AccountDialog({ drawer = false }: { drawer?: boolean }) {
     }
   }, [cooldown])
 
+  // 其他页面（如看板添加设备）可通过全局事件唤起登录弹窗；只由桌面头部实例响应。
+  useEffect(() => {
+    if (drawer) return
+    const openAccount = () => setOpen(true)
+    window.addEventListener("qt-account-open", openAccount)
+    return () => window.removeEventListener("qt-account-open", openAccount)
+  }, [drawer])
+
   function close() {
     setOpen(false)
     setNotice("")

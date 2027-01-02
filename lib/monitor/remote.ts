@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto"
 import { isAbsolute } from "node:path"
+import { sessionUserFromRequest } from "@/lib/auth/session"
 import { remoteStore } from "@/lib/monitor/remote-store"
 
 const headers = {
@@ -331,6 +332,8 @@ export function dashboard(action: Action) {
         )
       }
       if (action === "code") {
+        // 看板只读公开，但配对码（设备绑定凭据）只对已登录账号签发。
+        if (!sessionUserFromRequest(request)) return fail(401)
         const code = randomBytes(16).toString("hex")
         db.issue(digest(`code:${code}`))
         return ok({ code })

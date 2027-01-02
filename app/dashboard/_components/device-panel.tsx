@@ -85,6 +85,7 @@ export default function DevicePanel({
   )
   const [now, setNow] = useState(0)
   const [error, setError] = useState("")
+  const [authRequired, setAuthRequired] = useState(false)
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState("")
   const [guide, setGuide] = useState<"local" | "remote" | null>(null)
@@ -155,6 +156,7 @@ export default function DevicePanel({
   async function generateCode() {
     setBusy(true)
     setError("")
+    setAuthRequired(false)
     setCode("")
     try {
       const response = await fetch("/api/dashboard/code", {
@@ -162,6 +164,10 @@ export default function DevicePanel({
         headers: { "Content-Type": "application/json" },
         body: "{}",
       })
+      if (response.status === 401) {
+        setAuthRequired(true)
+        return
+      }
       if (!response.ok) throw new Error()
       setCode((await response.json()).code)
     } catch {
@@ -204,6 +210,7 @@ export default function DevicePanel({
                 onClick={() => {
                   setGuide(guide ? null : local ? "local" : "remote")
                   setCode("")
+                  setAuthRequired(false)
                 }}
               >
                 添加设备
@@ -227,6 +234,7 @@ export default function DevicePanel({
                           onClick={() => {
                             setGuide(kind)
                             setCode("")
+                            setAuthRequired(false)
                           }}
                           className="cursor-pointer rounded-md px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
                         >
@@ -296,7 +304,23 @@ export default function DevicePanel({
                         />
                       </div>
                       {guide === "remote" &&
-                        (session === "ready" ? (
+                        (authRequired ? (
+                          <div className="flex flex-col items-start gap-2">
+                            <p className="text-xs leading-5 text-muted-foreground">
+                              看板数据公开可看；生成配对码绑定设备需要先登录账号。
+                            </p>
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                window.dispatchEvent(
+                                  new Event("qt-account-open")
+                                )
+                              }
+                            >
+                              登录账号
+                            </Button>
+                          </div>
+                        ) : session === "ready" ? (
                           <Button
                             size="sm"
                             disabled={busy}

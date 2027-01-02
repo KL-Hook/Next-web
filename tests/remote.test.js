@@ -108,6 +108,7 @@ test("远程看板：配置、配对、上报、时间窗和撤销", async () =>
         signal,
       })
     )
+  let authStore
   async function snapshot(id) {
     const response = await call(
       "stream",
@@ -136,6 +137,17 @@ test("远程看板：配置、配对、上报、时间窗和撤销", async () =>
     env.QT_DASHBOARD_DB = path
     for (const name of ["report", "unpair", "icon"])
       assert.equal((await call(name)).status, 401)
+    // 配对码是设备绑定凭据：看板公开只读，但签发必须登录。
+    assert.equal((await call("code")).status, 401)
+    const { createAuthStore } = await import("../lib/auth/store.ts")
+    authStore = createAuthStore(path, secret)
+    const authNow = Date.now()
+    const sessionToken = authStore.verifyCode(
+      "dashboard@example.com",
+      authStore.issueCode("dashboard@example.com", authNow),
+      authNow + 1000
+    ).token
+    const sessionHeaders = { cookie: `qt_session=${sessionToken}` }
     assert.deepEqual(await snapshot(), [])
     assert.equal(
       (await call("code", undefined, {}, "http://test.example")).status,
@@ -162,7 +174,8 @@ test("远程看板：配置、配对、上报、时间窗和撤销", async () =>
       diskBytes: 0,
       bootTimeMs: 0,
     }
-    const issue = async () => (await (await call("code")).json()).code
+    const issue = async () =>
+      (await (await call("code", undefined, sessionHeaders)).json()).code
     const code = await issue()
     assert.match(code, /^[a-f0-9]{32}$/)
     assert.equal(
@@ -415,6 +428,7 @@ test("远程看板：配置、配对、上报、时间窗和撤销", async () =>
     }
     assert.ok(Array.isArray(await snapshot()))
   } finally {
+    authStore?.close()
     for (const [key, value] of Object.entries(old)) {
       if (value === undefined) delete env[key]
       else env[key] = value

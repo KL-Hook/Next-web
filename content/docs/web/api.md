@@ -126,7 +126,7 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 
 ## 私有看板的访问条件
 
-私有看板默认关闭。服务端需设置 `QT_DASHBOARD_DB` 为可写、持久化且不公开下载的 SQLite 文件绝对路径。`QT_DASHBOARD_SECRET` 原值最长 512，去除首尾空白后至少 24 个字符且至少包含 10 种不同字符，仅用于服务端哈希。配置缺失或校验不通过返回 `404`。查看设备数据、订阅事件流、读取图标和生成配对码均公开，无需登录或 Cookie。
+私有看板默认关闭。服务端需设置 `QT_DASHBOARD_DB` 为可写、持久化且不公开下载的 SQLite 文件绝对路径。`QT_DASHBOARD_SECRET` 原值最长 512，去除首尾空白后至少 24 个字符且至少包含 10 种不同字符，仅用于服务端哈希。配置缺失或校验不通过返回 `404`。**查看设备数据、订阅事件流和读取图标公开，无需登录；但生成配对码（设备绑定凭据）必须携带有效 `qt_session` 登录会话**，未登录返回 `401`。
 
 - 远程请求必须用 HTTPS。只有 URL 和 `Host` 都是回环地址时才允许 HTTP。若带 `Origin`，必须同源；若带 `Sec-Fetch-Site`，只接受 `same-origin` 或 `none`。
 - 需要正文时发送 `Content-Type: application/json` 和 UTF-8 JSON 对象，整个请求体最多 65,536 字节。表中的 `{ 字段 }` 表示对象结构，`?` 表示可省略，不是字段名的一部分。
@@ -138,7 +138,7 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 
 | 方法与路径 | 权限 | JSON 正文 | 成功结果 |
 | --- | --- | --- | --- |
-| `POST /api/dashboard/code` | 无需登录 | 无需正文 | `{ code }`，32 位小写十六进制，5 分钟内可成功使用一次 |
+| `POST /api/dashboard/code` | 已登录账号（`qt_session` Cookie） | 无需正文 | `{ code }`，32 位小写十六进制，5 分钟内可成功使用一次；未登录 `401` |
 | `POST /api/dashboard/pair` | 持有配对码的桌面端 | `{ code, device }` | `{ id, token }`，令牌仅在此时返回，交由设备安全保存 |
 | `POST /api/dashboard/report` | 设备 | `{ id, intervalSeconds, sample, device?, apps? }` | 缺图时另含 `missingIcons` 摘要数组 |
 | `POST /api/dashboard/unpair` | 设备 | `{ id }` | 解除本设备配对 |
@@ -240,7 +240,7 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 | 私有看板状态码 | 含义 |
 | --- | --- |
 | `400` | 正文不是有效 UTF-8 JSON 对象、字段或查询参数不合法、图标校验失败 |
-| `401` | 配对码或设备令牌无效，或令牌与设备不匹配 |
+| `401` | 未登录或会话失效时签发配对码；配对码或设备令牌无效，或令牌与设备不匹配 |
 | `403` | 协议或请求来源不符合要求 |
 | `404` | 看板未配置或配置无效、图标缺失或未被引用 |
 | `409` | 已达 6 台设备上限 |
