@@ -4,11 +4,16 @@ After=network.target
 
 [Service]
 Type=simple
-User=root
+# 以专用低权限用户运行，避免服务进程直接持有 root 权限。
+# 首次切换前需由 deploy.sh 完成用户创建、系统级 bun 安装与目录属主配置。
+User=qt-hook
+Group=qt-hook
 WorkingDirectory=/opt/qt-hook/Next-web
 EnvironmentFile=/opt/qt-hook/Next-web/.env.local
-Environment=PATH=/root/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ExecStart=/root/.bun/bin/bun run start -- -H 127.0.0.1
+# 不使用 /root/.bun：其他用户无法穿越 /root 目录；bun 需安装到 /usr/local/bin。
+Environment=PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin
+Environment=HOME=/opt/qt-hook
+ExecStart=/usr/local/bin/bun run start -- -H 127.0.0.1
 Restart=always
 RestartSec=3
 # 构建产物与运行时输出
