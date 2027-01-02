@@ -65,6 +65,65 @@ curl --fail --silent --show-error http://localhost:3000/api/blog-search
 
 成功返回 `200 image/webp`，`Cache-Control: private, max-age=300`，并设置 `nosniff`。缺少摘要或格式错误返回 `400`，桌面端未提供图标或内容摘要不符返回 `404`，套接字读取失败、超时或超限返回 `503`。
 
+## 账号与认证（邮箱验证码 + 密码）
+
+认证与看板共用 `QT_DASHBOARD_SECRET` 和 `QT_DASHBOARD_DB`，数据落在同一 SQLite 的 `auth_*` 表（表结构见[本地数据模型](/docs/internals/data-model#section-6-服务端-sqlitenext-web不在桌面端)）。所有路由均为 `runtime = "nodejs"`，响应头固定 `Cache-Control: private, no-store, no-transform` 与 `X-Content-Type-Options: nosniff`，因此 CDN 的 `/api/` 不缓存规则已覆盖它们。
+
+- **配置缺失**：密钥/数据库不满足校验时所有需要数据库的接口返回 `503 {"error":"unavailable"}`；发信接口还要求 `RESEND_API_KEY`（`re_` 开头），否则 `503 mail_not_configured`。
+- **会话 Cookie**：`qt_session`，HttpOnly、`SameSite=Lax`、生产环境 `Secure`、`Path=/`、`Max-Age=2592000`（30 天）。数据库只存令牌的 HMAC 哈希；登出/改密/重置会删除服务端会话。
+- **用户对象**：`{"id":"<UUID>","email":"...","hasPassword":true|false}`。邮箱规范化为小写并 trim。
+- **密码策略**：8–128 位且必须同时含字母与数字；存储为 Node 内置 scrypt（16 字节随机盐、64 字节派生，格式 `scrypt$<saltHex>$<hashHex>`，`timingSafeEqual` 校验），无第三方依赖。
+- **重置链接站点地址**：优先 `SITE_URL`，否则取 `X-Forwarded-Proto` + `Host`（只接受合法主机名），兜底 `https://hook.top`。
+
+### POST /api/auth/code：发送登录验证码
+
+正文 `{ "email": "a@example.com" }`。成功 `200 {"ok":true}`，Resend 发信失败返回 `502 mail_failed` 并**作废本次验证码**。
+
+业务限制（按邮箱，存在数据库）：6 位数字码，10 分钟有效；60 秒发送冷却（`429 cooldown`）；每邮箱每 24 小时最多 10 封（`429 rate_limited`）。
+
+### POST /api/auth/verify：验证码登录/注册
+
+正文 `{ "email", "code" }`，`code` 必须是 6 位数字字符串。成功 `200 { user }` 并 `Set-Cookie: qt_session=...`。错误：`400 invalid_input`；`401 invalid_code` / `expired_code` / `too_many_attempts`（同一码连续错 5 次作废）。首次验证成功自动建用户。
+
+### POST /api/auth/login：密码登录
+
+正文 `{ "email", "password" }`。成功 `200 { user }` 并写会话 Cookie。邮箱不存在与密码错误统一返回 `401 invalid_credentials`（防枚举）；账号存在但未设密码返回 **`409 no_password`**，前端引导改用验证码登录。
+
+### POST /api/auth/password：设置/修改密码（需登录）
+
+正文 `{ "newPassword", "currentPassword"? }`。未登录 `401 unauthorized`；新密码不满足策略 `400 {"error":"weak_password","message":"…中文原因…"}`；已有密码但原密码错误 `401 invalid_password`。首次设置密码可省略 `currentPassword`。成功 `200 {"ok":true}`，不吊销其他会话。
+
+### POST /api/auth/forgot：发起密码重置
+
+正文 `{ "email" }`。**无论邮箱是否注册都返回相同的 `200 {"ok":true}`**，避免账号枚举；仅对已注册邮箱实际发信。重置令牌为 32 字节随机 base64url，30 分钟有效、单次使用；同一用户重新申请会使旧链接立即失效。每邮箱 60 秒冷却、每 24 小时最多 5 封（超限 `429 cooldown` / `rate_limited`）。发信失败 `502 mail_failed` 并作废令牌。邮件中的链接为 `<站点>/reset-password?token=<令牌>`。
+
+### POST /api/auth/reset：使用重置链接设置新密码
+
+正文 `{ "token", "password" }`。成功后：更新密码、**吊销该用户全部既有会话**、为当前浏览器签发新会话，返回 `200 { user }` 与新 Cookie。令牌缺失/过期/已用返回 `400 invalid_reset_token`；弱密码 `400 weak_password`。
+
+### POST /api/auth/logout：登出
+
+无正文。删除当前会话行并清空 Cookie，始终返回 `200 {"ok":true}`（即使会话已不存在）。
+
+### GET /api/auth/me：当前用户
+
+带有效会话返回 `200 { user }`（`hasPassword` 供前端决定是否显示「当前密码」）；未登录 `401 {"error":"unauthorized"}`。
+
+### 认证接口限流
+
+限流为**进程内固定窗口桶**（与看板同一策略，不采信转发 IP），每个动作独立计数，窗口 60 秒；超限统一 `429 {"error":"rate_limited"}`：
+
+| 动作（`allowed(key)`） | 每 60 秒上限 | 对应路由 |
+| --- | --- | --- |
+| `code` | 10 | `POST /api/auth/code` |
+| `verify` | 30 | `POST /api/auth/verify` |
+| `login` | 20 | `POST /api/auth/login` |
+| `forgot` | 10 | `POST /api/auth/forgot` |
+| `reset` | 20 | `POST /api/auth/reset` |
+| `password` | 10 | `POST /api/auth/password` |
+
+这是全局粗粒度桶；更细的冷却与每日上限在数据库层按邮箱执行（见上）。两者是两层独立限制。
+
 ## 私有看板的访问条件
 
 私有看板默认关闭。服务端需设置 `QT_DASHBOARD_DB` 为可写、持久化且不公开下载的 SQLite 文件绝对路径。`QT_DASHBOARD_SECRET` 原值最长 512，去除首尾空白后至少 24 个字符且至少包含 10 种不同字符，仅用于服务端哈希。配置缺失或校验不通过返回 `404`。查看设备数据、订阅事件流、读取图标和生成配对码均公开，无需登录或 Cookie。

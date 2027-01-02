@@ -1,27 +1,30 @@
-QT-Hook 在本机运行。下载视频、提取音频或查看电脑负载都不需要搭建网站。
+QT-Hook 提供 Windows、macOS、Linux 桌面安装包，按系统与处理器架构选择。只想运行应用，无需安装 Rust、Node 或其他开发工具；下载引擎与 FFmpeg 在应用内单独管理。
 
-## 下载安装包
+## 选择安装包
 
-打开 [QT-Hook Releases](https://github.com/KL-Hook/QT-Hook/releases)，展开公开版本的 **Assets**。下表是 v0.1.2 工作流计划生成的安装包，不代表已经公开；下载时以所选版本的实际附件为准。缺少对应架构或没有公开安装包时，可按平台指南从源码运行。
+在 [QT-Hook Releases](https://github.com/KL-Hook/QT-Hook/releases) 展开 Assets，按平台选择：
 
-| 系统 | 安装包 | 如何选择 | 从源码运行 |
-| --- | --- | --- | --- |
-| Windows x64 | `.exe`、`.msi` | 一般选 EXE，按需使用 MSI | [Windows](/docs/development/windows) |
-| Linux x64 | `.deb`、`.rpm`、`.AppImage` | Debian、Ubuntu 选 DEB，Fedora 选 RPM；运行 AppImage 前需允许执行 | [Linux](/docs/development/linux) |
-| macOS ARM64 | `.dmg` | 在「关于本机」确认使用 Apple 芯片 | [macOS](/docs/development/macos) |
+| 系统 | 安装包 | 架构 |
+| --- | --- | --- |
+| Windows | NSIS `.exe`、MSI | x86_64 |
+| macOS | `.dmg` | Apple 芯片（aarch64）/ Intel（x86_64） |
+| Linux | `.deb`、`.rpm`、AppImage | x86_64 / aarch64（以实际附件为准） |
 
-该工作流不生成 Windows ARM64、Linux ARM64、Intel Mac 的安装包，也不生成 Windows 免安装 ZIP。GitHub 自动生成的 **Source code** 压缩包不是安装包。
+`Source code` 是源码压缩包，不能直接安装；标 Pre-release 的为测试版。没有对应平台附件时等待发布，Git 标签不代表安装包已公开。
 
-Ubuntu 请下载对应架构的 DEB。如果当前应用中心支持打开本地 DEB，可以通过图形界面安装；否则在下载目录执行 `sudo apt install ./<实际文件名>.deb`（将 `<实际文件名>` 替换为下载的文件名主体）。装好后从应用菜单打开 QT-Hook。DEB 随包提供英文应用说明，但本地安装界面是否显示完整说明取决于应用中心版本。
+## 安装与首次启动
 
-Windows 需要 WebView2 Runtime，Linux 需要 GTK 3 和 WebKitGTK 4.1。若系统提示缺少运行库，请按平台指南检查。不要把源码压缩包当成安装包，也不要为运行未知来源的文件关闭系统安全检查。
+1. 安装前关闭正在运行的旧版本；AppImage 需赋予可执行权限后运行。
+2. Windows 若提示 SmartScreen，核对发布者后选择「仍要运行」；macOS 首次打开若被拦截，在「系统设置 → 隐私与安全性」中允许。
+3. 首次启动后在「依赖」页确认 yt-dlp 与 FFmpeg 状态（未安装时按提示下载托管版，见 [yt-dlp](/docs/dependencies/yt-dlp)、[FFmpeg](/docs/dependencies/ffmpeg)）。
+4. 在「下载设置」选择可写的保存目录。
 
-## 首次启动
+应用标识为 `top.hook`；安装路径、版本与数据目录可在「设置 → 概览」查看。macOS 安装包不包含分发签名与公证，首次运行的安全提示属正常现象。
 
-- **下载视频**：打开「依赖」，安装或选择 [yt-dlp](/docs/dependencies/yt-dlp) 和 [FFmpeg](/docs/dependencies/ffmpeg)。回到「下载」，粘贴有权保存的视频链接，点击「添加」。选好画质、格式和保存目录后，点击「开始下载」。
-- **提取音频**：添加链接后切换到[音频模式](/docs/download/audio)，确认输出格式再开始。
-- **查看负载**：无需安装下载工具。在「资源」启用监控，等待一个采样周期。要记录应用时长，还需在「应用」中单独开启[应用使用统计](/docs/monitor/desktop)。
+## 升级与卸载
 
-## 下次启动与升级
+- 升级前等下载/合并任务结束，从[托盘](/docs/settings/startup)退出后覆盖安装；AppImage 直接替换文件并检查快捷方式。
+- 卸载会移除程序；个人数据（设置、下载任务、统计、配对凭据）保留在系统数据目录，需要时按[数据与隐私](/docs/settings/data)手动清理。
+- 问题反馈附系统、架构、安装包文件名与复现步骤，不要包含 Cookie 或看板凭据。
 
-重启后队列默认暂停，点击「开始下载」继续；单独暂停的任务需要单独恢复。详见[下载队列](/docs/download/queue)。替换安装包前请先退出应用，具体步骤见[手动更新](/docs/settings/update)。
+源码构建与开发环境见 [Windows](/docs/development/windows)、[macOS](/docs/development/macos)、[Linux](/docs/development/linux)。

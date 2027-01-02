@@ -1,6 +1,6 @@
 # HTTP 接口参考
 
-站点有 14 个路由处理器：2 个公开内容接口、3 个本机监控接口和 9 个私有看板接口。页面路由与渲染方式见[站点架构](architecture.md)，桌面端如何产生数据见[资源监控](monitor.md)。
+站点有 22 个路由处理器：2 个公开内容接口、3 个本机监控接口、8 个账号认证接口和 9 个私有看板接口。页面路由与渲染方式见[站点架构](architecture.md)，桌面端如何产生数据见[资源监控](monitor.md)。
 
 ## 公开内容
 
@@ -50,6 +50,23 @@
 ### GET /api/monitor/icon
 
 以 `?icon=` 传入应用列表中的 SHA-256 摘要（64 位小写十六进制）。[本机图标接口](../../app/api/monitor/icon/route.ts)沿用快照的访问限制，返回 WebP。参数格式错误返回 `400`，图标不可用或摘要不符返回 `404`，套接字读取失败返回 `503`。
+
+## 账号与认证
+
+认证与看板共用 `QT_DASHBOARD_SECRET`/`QT_DASHBOARD_DB`，数据表为 `auth_*`，会话 Cookie 为 `qt_session`（HttpOnly、SameSite=Lax、30 天）。所有路由 `runtime = nodejs`，响应 `private, no-store`，经 CDN `/api/` 不缓存规则覆盖。
+
+| 方法与路径 | 身份 | 正文 | 结果 |
+| --- | --- | --- | --- |
+| `POST code` | 公开 | `{email}` | 发送 6 位验证码邮件；冷却/日限按邮箱 |
+| `POST verify` | 公开 | `{email,code}` | 成功建用户并写会话 Cookie |
+| `POST login` | 公开 | `{email,password}` | 成功写 Cookie；无密码账号 409 `no_password` |
+| `POST password` | 登录 | `{newPassword,currentPassword?}` | 设置/修改密码；首设免原密码 |
+| `POST forgot` | 公开 | `{email}` | 无论邮箱是否存在都返回相同结果；发重置邮件 |
+| `POST reset` | 公开 | `{token,password}` | 重置并吊销全部旧会话、签发新会话 |
+| `POST logout` | 公开 | 无 | 删会话并清 Cookie，始终 200 |
+| `GET me` | 登录 | 无 | `{user}`（含 `hasPassword`），未登录 401 |
+
+密码策略为 8–128 位且含字母和数字，scrypt 存储。进程内固定桶限流（每 60 秒）：`code` 10、`verify` 30、`login` 20、`forgot` 10、`reset` 20、`password` 10；邮箱级另有 60 秒冷却与每日上限（验证码 10、重置 5）。完整状态码与字段见站内 [API 接口参考](../../content/docs/web/api.md#section-账号与认证邮箱验证码--密码)。
 
 ## 私有看板
 

@@ -1,46 +1,43 @@
-还没有安装桌面应用？先看[安装桌面应用](/docs/features/install)。打开 QT-Hook 后，用左侧栏切换页面。如果只看到图标，点窗口左上角的「切换侧栏」展开。只想查看电脑资源或应用使用时间，可以直接进入「资源」或「应用」，不用安装下载工具。
+打开 QT-Hook 后用左侧栏切换页面；只看到图标时点窗口左上角「切换侧栏」展开。只想看资源或应用时长，可直接进「资源」「应用」，无需安装下载工具。未安装应用先看[安装指南](/docs/features/install)。
 
-以下四张截图来自旧版桌面端，工具版本仅供参考。图中「资源」和「应用」右上角的齿轮仍可调整各自的设置。新版连接 Web 看板可直接走「设置 → 本地直连与上传共享 → 看板连接」，也可以从「监控设置」或「应用设置」进入；入口变灰时先保存当前修改。
+以下截图来自旧版桌面端，工具版本仅供参考；「资源」「应用」右上角齿轮仍可调整各自设置。Web 看板入口为「设置 → 本地直连与上传共享 → 看板连接」，也可从两个监控设置弹窗进入；入口变灰时先保存当前修改。
 
 ```agent-relay overview
 ```
 
-## 检查下载工具
+## 认识页面
 
-第一次下载前，点左侧的「依赖」。[yt-dlp](/docs/dependencies/yt-dlp) 负责下载视频，[FFmpeg](/docs/dependencies/ffmpeg) 负责处理和合并音视频。两张卡片上都能看到「使用中」，就可以去下载了。
-
-![依赖页中，yt-dlp 的稳定版和 FFmpeg 的应用管理版都显示「使用中」](/images/docs/overview/tools.png)
-
-如果还没安装，按页面提示下载。电脑上已有这些工具时，也可以点「系统版」右侧的「使用」。
+| 页面 | 用途 | 首次使用 |
+| --- | --- | --- |
+| 下载 | 链接解析、选集、队列与成品 | 先在「依赖」安装 yt-dlp 与 FFmpeg |
+| 资源 | CPU、内存、磁盘、网络实时曲线 | 点「启用监控」 |
+| 应用 | 各应用使用时长统计 | 点「启用应用使用统计」 |
+| 依赖 | 下载/媒体工具的安装与版本切换 | 首次下载前确认两项「使用中」 |
+| 设置 | 语言、主题、托盘、代理、自启、看板连接 | — |
 
 ## 下载第一个视频
 
-1. 点左侧的「下载」，再点底部的「下载设置」。选好保存位置，点「保存」。如果视频需要登录才能观看，先按 [Cookie 设置指南](/docs/download/cookie) 配置登录信息。
-2. 选择「视频」，再选画质和格式，例如「全高清 1080p」和「MP4」。
-3. 在顶部的「添加视频链接…」中粘贴有权下载的视频链接，点「添加」。如果弹出选集窗口，勾选要下载的内容，再点「添加」。
+1. 「依赖」页确认 [yt-dlp](/docs/dependencies/yt-dlp) 与 [FFmpeg](/docs/dependencies/ffmpeg) 显示「使用中」。
+2. 「下载 → 下载设置」选择保存目录并保存；需要登录的内容先配 [Cookie](/docs/download/cookie)。
+3. 选择「视频」（MP4/MKV）或「音频」（MP3/M4A/Opus）与画质，粘贴链接点「添加」；列表类内容在选集窗口勾选。
+4. 点右下角「开始下载」；「等待中」表示已入队未开始。完成后在「已完成」点「打开文件夹」。
 
 ![下载页中有 3 个任务正在等待，右下角是「开始下载」按钮](/images/docs/overview/download.png)
 
-「等待中」表示任务已加入列表，还没开始下载。核对标题和清晰度后，点右下角的「开始下载」。下载结束后，切到「已完成」，点「打开文件夹」查看文件。选集、限速和暂停操作见 [下载队列](/docs/download/queue) 和 [Bilibili 下载](/docs/download/bilibili)；也可以按平台查看 [YouTube](/docs/download/youtube)、[X](/docs/download/x)、[音频提取](/docs/download/audio) 和其他[支持的网站](/docs/download/sites)。
+详细操作见 [B 站下载](/docs/download/bilibili)、[YouTube](/docs/download/youtube)、[X](/docs/download/x)、[音频提取](/docs/download/audio) 与[支持的网站](/docs/download/sites)；队列行为见[下载队列](/docs/download/queue)。
 
-## 查看电脑资源
+## 查看资源与应用时长
 
-点左侧的「资源」，首次使用时点「启用监控」。顶部显示「实时」后，点「1 分」「5 分」「15 分」或「30 分」，切换图表显示的时间范围。
+- **资源**：启用监控后显示「实时」，可切换 1/5/15/30 分钟范围查看曲线，齿轮调整[桌面监控](/docs/monitor/desktop)设置；浏览器查看见 [Web 仪表盘](/docs/monitor/dashboard)。
 
-![资源页选中「1 分」，显示 CPU 使用率、内存使用量、磁盘读写速率和网络收发速率](/images/docs/overview/resources.png)
+![资源页选中「1 分」，显示 CPU、内存、磁盘读写与网络收发速率](/images/docs/overview/resources.png)
 
-点右上角的齿轮可以调整[桌面端监控](/docs/monitor/desktop)设置。想在浏览器里查看数据，请按 [Web 仪表盘](/docs/monitor/dashboard) 的说明配置连接。
+- **应用**：Linux/Windows/macOS 均支持，统计默认关闭。开启后可按「今天 / 七天 / 月（近 30 天）」查看，右上角搜索应用名，运行中的应用标「运行中」。
 
-## 查看应用使用时间
+![应用页选中「今天」，列表显示使用时长，仍在运行的应用旁标有「运行中」](/images/docs/overview/apps.png)
 
-Linux、Windows 和 macOS 支持应用使用统计，需要单独开启。点左侧的「应用」，再点「启用应用使用统计」。使用一段时间后，回到这里查看记录。
+![依赖页中 yt-dlp 稳定版与 FFmpeg 应用管理版均显示「使用中」](/images/docs/overview/tools.png)
 
-![应用页选中「今天」，列表右侧显示使用时长，仍在运行的应用旁标有「运行中」](/images/docs/overview/apps.png)
+## 常用设置
 
-点「今天」「七天」或「月」（最近 30 天）切换统计范围。只想看某个应用时，在右上角的「搜索应用…」中输入名称。
-
-## 调整设置
-
-点左下角的「设置」，可以调整[语言与配色](/docs/settings/language)、[启动与托盘](/docs/settings/startup)和[代理模式](/docs/settings/proxy)。需要升级时请按[手动更新指南](/docs/settings/update)选择安装包。
-
-下载时想关掉窗口？先在「设置」中打开「概览」，看「关闭窗口时」显示的是「隐藏到托盘」还是「退出应用」。这里也能查到运行平台、配置文件路径和数据目录；各文件的用途与隐私说明见[数据与隐私](/docs/settings/data)。
+左下角「设置」中可调整[语言与配色](/docs/settings/language)、[启动与托盘](/docs/settings/startup)、[代理](/docs/settings/proxy)；升级按[手动更新指南](/docs/settings/update)。「设置 → 概览」可查看运行平台、配置文件与数据目录路径，以及「关闭窗口时」是隐藏到托盘还是退出应用；文件用途与隐私说明见[数据与隐私](/docs/settings/data)。

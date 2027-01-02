@@ -1,17 +1,15 @@
-在 [QT-Hook Releases](https://github.com/KL-Hook/QT-Hook/releases) 查看公开版本。桌面应用采用手动更新，下载引擎与媒体工具单独维护。
+桌面应用采用手动更新，下载引擎（yt-dlp、FFmpeg）与媒体工具单独维护，三者版本互不绑定。
 
-## 选择版本
+## 升级应用
 
-1. 在发布列表中找到正式版，阅读变更说明。标有 Pre-release 的版本用于测试。
-2. 展开 Assets，按[系统和处理器架构](/docs/features/install)选择安装包。Source code 是源码压缩包，不能直接安装。
-3. 如果没有公开版本或缺少对应平台的附件，请等待发布。Git 标签并不代表安装包已经公开。
+1. 在 [QT-Hook Releases](https://github.com/KL-Hook/QT-Hook/releases) 找正式版（Pre-release 为测试版），阅读变更说明。
+2. 展开 Assets，按[系统与架构](/docs/features/install)选择安装包；Source code 不能直接安装。
+3. 没有对应附件时等待发布——Git 标签不等于安装包已公开。
 
-## 安装前后
+安装前等下载/合并任务结束并记下保存目录；若开启了关闭最小化，先从[托盘](/docs/settings/startup)退出再安装。AppImage 需关闭运行中的旧版本、替换新文件并检查启动快捷方式。重装后确认保存目录与队列状态，再手动开始下载。
 
-等正在下载或合并的任务结束，记下保存目录。若已启用关闭时隐藏，请从[系统托盘](/docs/settings/startup)退出，再按发布说明安装。使用 AppImage 时，关闭正在运行的版本，换用新文件并检查启动快捷方式。
+## 只更新下载工具
 
-重新打开应用，确认保存目录和队列状态，再手动开始下载。遇到问题时，请在 [Issues](https://github.com/KL-Hook/QT-Hook/issues) 附上系统、架构、安装包文件名和复现步骤，不要上传 Cookie 或看板凭据。
+单个站点突然无法解析时先查 [yt-dlp](/docs/dependencies/yt-dlp)；能下载但无法合并时查 [FFmpeg/ffprobe](/docs/dependencies/ffmpeg)。系统安装的工具走原渠道更新，再回「依赖」页重新检测。应用版本与工具版本需分别记录，反馈问题时一并附上。
 
-## 只需更新下载工具？
-
-如果单个站点突然无法解析，先检查 [yt-dlp](/docs/dependencies/yt-dlp)；视频能下载但无法合并时，检查 [FFmpeg 和 FFprobe](/docs/dependencies/ffmpeg)。系统安装的工具请通过原安装渠道更新，再回到「依赖」重新检测。
+遇到问题在 [Issues](https://github.com/KL-Hook/QT-Hook/issues) 附上系统、架构、安装包文件名与复现步骤，不要上传 Cookie 或看板凭据。

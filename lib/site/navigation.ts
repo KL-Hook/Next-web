@@ -65,7 +65,19 @@ export const docGroups = [
     section: "开发文档",
     label: "持续交付",
     folder: "delivery",
-    files: { ci: "CI" },
+    files: { ci: "CI", deployment: "部署与运维" },
+  },
+  {
+    section: "开发文档",
+    label: "子系统机制",
+    folder: "internals",
+    files: {
+      "desktop-architecture": "桌面端架构",
+      "desktop-commands": "Tauri 命令契约",
+      "data-model": "本地数据模型",
+      "download-auth": "Cookie 认证机制",
+      "bilibili-api": "B 站接口与解析",
+    },
   },
   {
     section: "开发文档",

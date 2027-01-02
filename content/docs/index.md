@@ -30,7 +30,8 @@ QT-Hook 包含一个桌面应用和一个网站：桌面端负责视频下载、
 ## 开发文档
 
 - **开发环境**：[技术栈与版本](/docs/development/stack)、[网站开发环境](/docs/development/web)、[Windows](/docs/development/windows)、[Linux](/docs/development/linux)、[macOS](/docs/development/macos)
-- **持续交付**：[CI](/docs/delivery/ci)
+- **子系统机制**：[桌面端架构](/docs/internals/desktop-architecture)、[Tauri 命令契约](/docs/internals/desktop-commands)、[本地数据模型](/docs/internals/data-model)、[Cookie 认证机制](/docs/internals/download-auth)、[B 站接口与解析](/docs/internals/bilibili-api)
+- **持续交付**：[CI](/docs/delivery/ci)、[部署与运维](/docs/delivery/deployment)
 - **站点与接口**：[站点与工作台](/docs/web/site)、[项目架构与数据流](/docs/web/architecture)、[API 接口参考](/docs/web/api)、[常见问题排查](/docs/web/troubleshooting)
 
 ## 阅读方式

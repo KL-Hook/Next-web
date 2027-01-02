@@ -1,63 +1,49 @@
-本页搭建的是 `Next-web` 网站。只阅读手册、写博客或开发页面时，不用安装 Rust、下载工具或数据库服务。要在网页上查看自己的电脑，再按文末步骤连接桌面应用。
+本页搭建的是 `Next-web` 网站。只阅读手册、写博客或开发页面时，不需要 Rust、下载工具或数据库服务；要在网页查看本机电脑，再按文末联调。项目使用 Bun 管理依赖与脚本（本机复现参考 Node.js 26.14.0、Bun 1.4.5，非最低版本声明）。
 
-## 准备工具
+## 启动
 
-先获取项目源码，在含 `package.json`、`bun.lock` 和 `app/` 的 `Next-web` 目录打开终端。安装 [Node.js](https://nodejs.org/) 与 [Bun](https://bun.sh/)。本项目使用 Bun 管理依赖和执行脚本；本次本地开发环境为 Node.js 26.14.0、Bun 1.4.5，这是复现参考，不是最低版本声明。
+在含 `package.json`、`bun.lock`、`app/` 的 `Next-web` 根目录：
 
-也可以直接执行 `bun install --frozen-lockfile` 和 `bun run dev`，下面的终端演示对应安装依赖与启动开发服务的过程：
-
-```terminal-replay web-dev
-
+```bash
+bun install --frozen-lockfile
+bun run dev
 ```
 
-安装命令按锁文件还原依赖，若提示锁文件与清单不一致，先核对两者是否来自同一次提交。不要为了消除提示直接删除锁文件。终端出现本地地址后保持进程运行，另开终端检查服务。默认示例为 `http://localhost:3000`，如有冲突请替换为终端显示的端口。
+锁文件与清单不一致时先核对两者是否来自同一次提交，不要删除锁文件。默认地址 `http://localhost:3000`，端口冲突以终端输出为准。验证搜索接口：
 
 ```bash
 curl -fsS http://localhost:3000/api/blog-search
 ```
 
-看到 JSON 数组说明博客搜索接口已响应。再打开 [文档](/docs)，点击侧栏章节，按 `Ctrl+K` 或 `⌘K` 搜索一篇博客。网页能阅读但看板没有设备，在未接入桌面端时是正常结果。
+返回 JSON 数组即正常；打开 [文档](/docs) 按 `Ctrl/⌘+K` 可搜索。未接入桌面端时看板无设备是正常的。
 
-## 按需配置服务端
+## 服务端环境变量
 
-在项目根目录的 `.env.local` 保存本地配置。修改后重启开发服务。普通内容站可以跳过本节。不要给以下变量添加 `NEXT_PUBLIC_` 前缀，也不要提交密钥、数据库或真实配置截图。
+在根目录 `.env.local` 配置，修改后重启。普通内容站可全部跳过；不要加 `NEXT_PUBLIC_` 前缀，也不要提交密钥、数据库或配置截图。
 
-| 变量                            | 作用                             | 不配置时                   |
-| ------------------------------- | -------------------------------- | -------------------------- |
-| `GITHUB_TOKEN`、`GITHUB_TOKENS` | 服务端获取 GitHub 数据的凭据来源 | 可用数据受限，检查快照提示 |
-| `QT_DASHBOARD_SECRET`           | 私有看板服务端哈希密钥           | 不提供完整的私有看板服务   |
-| `QT_DASHBOARD_DB`               | SQLite 数据库文件的绝对路径      | 不能持久化远程设备         |
+| 变量 | 作用 | 不配置时 |
+| --- | --- | --- |
+| `GITHUB_TOKEN`、`GITHUB_TOKENS` | GitHub 贡献数据凭据（多个用空白/逗号/分号分隔） | 在线数据受限，回退本地快照 |
+| `QT_DASHBOARD_SECRET` | 看板与账号令牌的服务端哈希密钥 | 私有看板与账号服务不可用 |
+| `QT_DASHBOARD_DB` | SQLite 数据库文件绝对路径 | 不能持久化远程设备与账号 |
+| `RESEND_API_KEY` | 验证码与密码重置邮件（`re_` 开头） | 发信接口 503，其他功能不受影响 |
+| `RESEND_FROM` | 可选发件人，默认 `QT-Hook <noreply@hook.top>` | 使用默认地址 |
+| `SITE_URL` | 可选；重置邮件链接的站点根地址 | 按 `X-Forwarded-Proto`/`Host` 推导，兜底 `https://hook.top` |
 
-以下为 Linux 示例，先准备站点进程有写权限的私有目录。第二行是注释，必须换成自己生成的值并去掉行首 `#` 才生效。
-
-```dotenv
-QT_DASHBOARD_DB=/var/lib/qt-hook/dashboard.sqlite
-# QT_DASHBOARD_SECRET=在本机生成后填入
-```
-
-可在本机运行 `openssl rand -hex 32` 生成随机值，妥善保存。服务端要求去掉首尾空白后至少 24 个字符、至少 10 种不同字符，原值最长 512 个字符。`QT_DASHBOARD_SECRET` 只用于服务端哈希。查看和生成配对码无需登录，桌面端可自行解绑。远程连接使用 HTTPS，数据库放在持久卷中，不能放入 `public/`。
+`QT_DASHBOARD_SECRET` 去掉首尾空白后至少 24 字符、至少 10 种不同字符、最长 512，可用 `openssl rand -hex 32` 生成。数据库路径放在进程有写权限的持久目录，不能放进 `public/`。
 
 ## 联调路径
 
-- **同机开发**：用同一系统用户运行桌面应用和网站开发服务。桌面端开启监控与本地直连，用本机浏览器打开 `/dashboard`。不需要配置远程变量。
-- **远程共享**：配置上表两个看板变量，确认服务端支持 SQLite、持久写入和持续发送事件。打开看板生成配对码，在桌面端填写站点根地址并配对。具体操作见 [Web 仪表盘](/docs/monitor/dashboard)。
+- **同机开发**：同一系统用户运行桌面端与网站开发服务，桌面端开启监控与「本地直连」，浏览器打开 `/dashboard`，无需远程变量。
+- **远程共享**：配置看板两个变量，确认 SQLite 可写、SSE 可持续推送；看板生成配对码后在桌面端填写站点根地址配对，见 [Web 仪表盘](/docs/monitor/dashboard)。
 
 ## 提交前检查
-
-在网站根目录执行以下命令。第二条需要前面启动的本地开发服务和 Bash，它会临时创建、修改并删除测试文章，不要指向线上站点。
 
 ```bash
 bun run check
 bun run test:content http://localhost:3000
 ```
 
-`check` 包含 ESLint、类型生成与检查、Bun 测试、Prettier 检查，不包括内容冒烟测试或生产构建。发布前停止同目录的开发服务，执行：
+`check` 含 ESLint、类型生成与检查、Bun 测试、Prettier，不含内容冒烟与生产构建。`test:content` 需本地 dev 服务，会临时创建、修改并删除测试文章，**不要指向线上站点**。发布前停掉 dev 服务后执行 `bun run build`、`bun run start`（`start` 使用生产构建，不启用本地直连）。
 
-```bash
-bun run build
-bun run start
-```
-
-`start` 使用已生成的生产构建，不会启用本地直连。部署时要保留服务端运行环境、博客内容与所需静态文件。只上传静态页面无法提供动态搜索和私有看板。新增手册路由后重新构建；部署到只读镜像时，修改博客也需更新镜像。
-
-遇到页面 404、搜索内容滞后或看板无数据，按[常见问题排查](/docs/web/troubleshooting)逐层检查。
+新增手册路由需在 `lib/site/navigation.ts` 登记并重新构建；部署到只读镜像时博客也需随版本发布。页面 404、搜索滞后或看板无数据时按[常见问题](/docs/web/troubleshooting)排查；生产部署见[部署与运维](/docs/delivery/deployment)。

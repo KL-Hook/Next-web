@@ -15,17 +15,9 @@
 
 ## 桌面端：从按钮到后台任务
 
-`src/` 中的 Leptos 页面通过 Tauri 命令请求本机服务，`src-tauri/` 处理窗口、托盘和后台任务。浏览器中的网站不参与命令调用。下表列出 `packages/` 下的业务模块。
+`src/` 中的 Leptos 页面通过 19 个 Tauri 命令请求本机服务，`src-tauri/` 处理窗口、托盘和后台任务，浏览器中的网站不参与命令调用。桌面端的四层结构、五个 `packages/` crate 职责、后台任务与进程模型，统一在[桌面端架构](/docs/internals/desktop-architecture)说明；命令契约见 [Tauri 命令](/docs/internals/desktop-commands)。
 
-| 包目录 | 职责 | 从哪里观察结果 |
-| --- | --- | --- |
-| `core`      | 保存公共配置、默认值和路径约定         | 重启后是否保留设置         |
-| `download`  | 组织链接解析、下载任务与媒体处理       | 队列状态、错误和输出文件   |
-| `monitor`   | 采集处理器、内存、磁盘和网络指标       | 资源曲线是否产生新点       |
-| `usage`     | 识别应用、累计时长并处理图标           | 应用列表与排除规则         |
-| `dashboard` | 组织共享数据、配对和远程上报           | 设备最近联系时间与共享内容 |
-
-以一次下载为例：添加链接后先解析可选内容，再把选中的条目放入队列。点击开始后，下载工具获取媒体；音视频分离时还要合并。因此“流已下载”和“最终文件可打开”可能相隔一段时间。先看当前任务阶段，再决定查网络还是 [FFmpeg](/docs/dependencies/ffmpeg)。
+以一次下载为例：添加链接后先由 B 站原生接口（或 yt-dlp 兜底）解析分集与清晰度，用户确认后任务进入默认暂停的队列并写入快照；点击开始才下载，音视频分离时再由 FFmpeg 合并。因此“流已下载”和“最终文件可打开”可能相隔一段时间。先看当前任务阶段，再决定查网络还是 [FFmpeg](/docs/dependencies/ffmpeg)。解析与认证的完整机制见 [B 站接口与解析](/docs/internals/bilibili-api)和 [Cookie 认证机制](/docs/internals/download-auth)。
 
 ## 网站：两类 Markdown 为什么行为不同
 
@@ -46,14 +38,14 @@
 
 ## 看板：一条采样如何到达浏览器
 
-1. **采集**：桌面端记录某个时刻的资源读数。应用使用统计由单独的开关控制；资源曲线有数据不等于已开启应用统计。
-2. **传输**：本机开发时，网站服务端读取同一用户的 Windows 命名管道或 Unix 套接字。远程模式下，配对设备主动向站点上报，站点在 SQLite 中维护设备和采样。浏览器不直接打开套接字或数据库。
-3. **更新**：服务器发送事件（SSE）允许浏览器在一条 HTTP 连接上持续接收新数据。本地用 `EventSource` 监听命名事件；远程用 `fetch` 读取事件流，便于检查 HTTP 响应状态。查看设备和生成配对码无需登录；桌面端可自行解绑。
-4. **展示**：`app/dashboard/_components/devices.ts` 按设备 ID 合并时间窗口，保留已有设备顺序。`device-view.tsx` 只在在线时从最新样本取使用率。详情页再展示趋势、应用统计与设备信息。
+1. **采集**：桌面端按设定间隔记录资源读数；应用使用统计由单独开关控制，资源曲线有数据不等于已开启应用统计。采集循环与本地服务的进程模型见[桌面端架构](/docs/internals/desktop-architecture#section-3-进程与并发模型)。
+2. **传输**：本机开发时网站服务端读取同一用户的命名管道/Unix 套接字；远程模式下配对设备主动经 HTTPS 上报，站点在 SQLite 维护设备与采样。浏览器不直接打开套接字或数据库。两种线路的报文、SSE 事件与字段契约见 [API 接口参考](/docs/web/api#section-本机监控)和[私有看板事件流](/docs/web/api#section-私有看板事件流)。
+3. **展示**：`app/dashboard/_components/devices.ts` 按设备 ID 合并时间窗口并保留设备顺序，`device-view.tsx` 只在在线时取最新样本；详情页展示趋势、应用统计与设备信息。
 
-图标与读数分开传输。应用条目可以引用图片摘要，服务端告知缺少哪些缩略图，设备再按需上传。不要把本机应用图片复制进网站仓库。应用名、使用时长和缩略图都可能透露个人习惯，启用共享前请确认访问范围。
+图标与读数分开传输：应用条目只引用图片摘要，服务端告知缺少哪些缩略图，设备再按需上传（WebP、72×72、≤24 KiB）。不要把本机应用图片复制进网站仓库。应用名、使用时长和缩略图都可能透露个人习惯，启用共享前请确认访问范围。当前查看设备与生成配对码均无需登录，这是既定的范围决策；邮箱/密码账号体系已就绪，接口见 [API 接口参考](/docs/web/api#section-账号与认证邮箱验证码--密码)。
 
 ## 选择下一步
 
-- 部署或联调：[网站开发环境](/docs/development/web) → [Web 仪表盘](/docs/monitor/dashboard) → [API 接口参考](/docs/web/api)。
-- 修改实现：[技术栈与版本](/docs/development/stack) → [持续交付](/docs/delivery/ci)。
+- 部署或联调：[网站开发环境](/docs/development/web) → [部署与运维](/docs/delivery/deployment) → [Web 仪表盘](/docs/monitor/dashboard) → [API 接口参考](/docs/web/api)。
+- 修改桌面端实现：[桌面端架构](/docs/internals/desktop-architecture) → [Tauri 命令契约](/docs/internals/desktop-commands) → [本地数据模型](/docs/internals/data-model)。
+- 版本与工具：[技术栈与版本](/docs/development/stack) → [持续交付](/docs/delivery/ci)。
